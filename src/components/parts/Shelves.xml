@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="Shelves" extends="RowList">
+  <interface>
+    <field id="shelves" type="array" onChange="onShelves" />
+    <field id="focused" type="assocarray" alwaysNotify="true" />
+    <field id="picked" type="assocarray" alwaysNotify="true" />
+  </interface>
+</component>

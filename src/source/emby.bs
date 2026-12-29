@@ -1,0 +1,318 @@
+' Jellyfin, Emby and Silo speak nearly the same language.
+namespace emby
+
+  function who(token as string) as string
+    words = "MediaBrowser Client=" + q("Mizly") + ", Device=" + q("Roku") + ", DeviceId=" + q(deviceId()) + ", Version=" + q(createObject("roAppInfo").getVersion())
+    if token <> "" then words += ", Token=" + q(token)
+    return words
+  end function
+
+  function q(word as string) as string
+    return chr(34) + word + chr(34)
+  end function
+
+  function headers(s as object) as object
+    if s.type = "emby" then return {"X-Emby-Token": s.token, "X-Emby-Authorization": emby.who("")}
+    return {"Authorization": emby.who(s.token)}
+  end function
+
+  function ask(s as object, path as string, values = {} as object) as object
+    values["userId"] = s.user
+    return {url: s.url + path + "?" + net.query(values), headers: emby.headers(s)}
+  end function
+
+  ' For what the Roku fetches by itself: pictures, films and subtitles.
+  function pass(s as object, path as string) as string
+    joint = "?"
+    if path.inStr("?") >= 0 then joint = "&"
+    key = "ApiKey"
+    if s.type = "emby" then key = "api_key"
+    return s.url + path + joint + key + "=" + s.token.encodeUriComponent()
+  end function
+
+  ' Emby keeps the older spelling for what is about one person.
+  function own(s as object, embys as string, others as string) as string
+    if s.type = "emby" then return "/Users/" + s.user + embys
+    return others
+  end function
+
+  function picture(s as object, id as string, kind as string, width as integer) as string
+    return emby.pass(s, "/Items/" + id + "/Images/" + kind + "?maxWidth=" + width.toStr() + "&quality=85")
+  end function
+
+  function card(s as object, i as object) as object
+    c = {server: s.id, "serverName": s.name, id: i.Id, kind: "movie", title: text(i.Name, "Unknown"), sub: text(i.ProductionYear), code: "", percent: 0, seen: i.UserData?.Played = true, overview: text(i.Overview), ids: [], also: []}
+    from = i.Id
+    if i.Type = "Episode"
+      c.kind = "episode"
+      c.title = text(i.SeriesName, "Unknown")
+      c.sub = text(i.Name)
+      c.code = cards.episodeCode(i.ParentIndexNumber, i.IndexNumber)
+      from = text(i.SeriesId, i.Id)
+    else if i.Type = "Series"
+      c.kind = "show"
+    end if
+    if c.kind <> "show" then c.percent = cards.share(i.UserData?.PlayedPercentage, 100) ' a show's counts its episodes
+    c.poster = emby.picture(s, from, "Primary", 330)
+    c.wide = emby.picture(s, from, "Backdrop", 600)
+    if c.kind = "episode" then c.still = emby.picture(s, i.Id, "Primary", 600)
+    c.art = emby.picture(s, from, "Backdrop", 1280)
+    if i.ProviderIds <> invalid
+      for each name in i.ProviderIds
+        n = lcase(name)
+        if (n = "tmdb" or n = "imdb" or n = "tvdb") and text(i.ProviderIds[name]) <> "" then c.ids.push(n + ":" + text(i.ProviderIds[name]))
+      end for
+      c.ids.sort()
+    end if
+    return c
+  end function
+
+  function list(s as object, answer as dynamic) as object
+    out = []
+    if answer?.Items <> invalid
+      for each i in answer.Items
+        out.push(emby.card(s, i))
+      end for
+    end if
+    return out
+  end function
+
+  function libraries(s as object) as object
+    out = []
+    views = net.one(emby.ask(s, emby.own(s, "/Views", "/UserViews")))
+    if views?.Items = invalid then return out
+    for each v in views.Items
+      if v.CollectionType = "movies" then out.push({server: s.id, "serverName": s.name, id: v.Id, title: v.Name, kind: "movie"})
+      if v.CollectionType = "tvshows" then out.push({server: s.id, "serverName": s.name, id: v.Id, title: v.Name, kind: "show"})
+    end for
+    return out
+  end function
+
+  function rows(s as object) as object
+    asked = [emby.ask(s, emby.own(s, "/Items/Resume", "/UserItems/Resume"), {"MediaTypes": "Video", "Limit": 20, "Fields": "ProviderIds,Overview"})]
+    mine = emby.libraries(s)
+    for each l in mine
+      asked.push(emby.ask(s, "/Items", {"ParentId": l.id, "Recursive": "true", "Fields": "ProviderIds,Overview", "IncludeItemTypes": pick(l.kind = "movie", "Movie", "Episode"), "SortBy": "DateCreated", "SortOrder": "Descending", "Limit": 20}))
+    end for
+    answers = net.all(asked)
+    out = [{title: "Continue Watching", wide: true, items: emby.list(s, answers[0].data)}]
+    for n = 0 to mine.count() - 1
+      out.push({title: "Recently Added in " + mine[n].title, wide: false, items: emby.list(s, answers[n + 1].data)})
+    end for
+    return out
+  end function
+
+  function items(s as object, library as string, kind as string, start as integer, size as integer) as object
+    return emby.list(s, net.one(emby.ask(s, "/Items", {"ParentId": library, "Recursive": "true", "Fields": "ProviderIds,Overview", "IncludeItemTypes": pick(kind = "movie", "Movie", "Series"), "SortBy": "SortName", "SortOrder": "Ascending", "StartIndex": start, "Limit": size})))
+  end function
+
+  function search(s as object, words as string) as object
+    return emby.list(s, net.one(emby.ask(s, "/Items", {"SearchTerm": words, "Recursive": "true", "Fields": "ProviderIds,Overview", "IncludeItemTypes": "Movie,Series", "Limit": 20})))
+  end function
+
+  function item(s as object, id as string) as object
+    page = net.one(emby.ask(s, "/Items", {"Ids": id, "Fields": "Overview,MediaSources,MediaStreams,ProviderIds"}))
+    if page?.Items = invalid or page.Items.count() = 0 then throw net.problem(404)
+    i = page.Items[0]
+    out = emby.card(s, i)
+    out.append({resume: number(i.UserData?.PlaybackPositionTicks) / 10000000, length: number(i.RunTimeTicks) / 10000000, rated: text(i.OfficialRating), year: text(i.ProductionYear), audio: [], subs: [], seasons: [], file: ""})
+    if out.kind = "episode" then out.show = text(i.SeriesId)
+    if out.kind = "show"
+      parts = net.one(emby.ask(s, "/Shows/" + id + "/Episodes", {"Fields": "Overview"}))
+      out.seasons = seasonsOf(emby.list(s, parts), parts?.Items, "ParentIndexNumber")
+      return out
+    end if
+    if i.MediaSources = invalid or i.MediaSources.count() = 0 then return out
+    source = i.MediaSources[0]
+    for each t in source.MediaStreams
+      track = {id: text(t.Index), label: text(t.DisplayTitle, text(t.Language, "Track " + text(t.Index))), lang: text(t.Language), codec: lcase(text(t.Codec)), default: false}
+      if t.Type = "Video" and out.file = ""
+        out.file = fileWords(t.Width, t.Codec, pick(left(text(t.VideoRangeType), 4) = "DOVI", "Dolby Vision", text(t.VideoRangeType)))
+      else if t.Type = "Audio"
+        track.default = source.DefaultAudioStreamIndex <> invalid and source.DefaultAudioStreamIndex = t.Index
+        out.audio.push(track)
+      else if t.Type = "Subtitle"
+        out.subs.push(track)
+      end if
+    end for
+    return out
+  end function
+
+  ' Tells the server what this Roku plays, so it converts as little as it can.
+  function profile(can as object) as object
+    video = ["h264"]
+    if can.hevc then video.push("hevc")
+    if can.vp9 then video.push("vp9")
+    if can.av1 then video.push("av1")
+    audio = ["aac", "mp3", "flac", "pcm_s16le", "alac"]
+    if can.ac3 then audio.push("ac3")
+    if can.eac3 then audio.push("eac3")
+    if can.dts then audio.push("dts")
+    hls = ["aac"]
+    if can.ac3 then hls.push("ac3")
+    if can.eac3 then hls.push("eac3")
+    subs = []
+    for each f in ["srt", "subrip", "vtt", "webvtt"] ' the server turns other text into these
+      subs.push({"Format": f, "Method": "External"})
+    end for
+    for each f in ["pgssub", "pgs", "dvdsub", "dvbsub"]
+      subs.push({"Format": f, "Method": "Encode"})
+    end for
+    hevc = [{"Condition": "LessThanEqual", "Property": "VideoBitDepth", "Value": pick(can.hevc10, "10", "8"), "IsRequired": false}]
+    if not can.dolby then hevc.push({"Condition": "NotEquals", "Property": "VideoRangeType", "Value": "DOVI", "IsRequired": false}) ' it has no ordinary picture underneath
+    return {
+      "MaxStreamingBitrate": 200000000,
+      "DirectPlayProfiles": [{"Type": "Video", "Container": "mp4,m4v,mov,mkv", "VideoCodec": video.join(","), "AudioCodec": audio.join(",")}],
+      "TranscodingProfiles": [{"Type": "Video", "Container": "ts", "Protocol": "hls", "Context": "Streaming", "VideoCodec": "h264", "AudioCodec": hls.join(","), "MaxAudioChannels": pick(can.ac3, "6", "2"), "MinSegments": 1, "BreakOnNonKeyFrames": false}],
+      "CodecProfiles": [
+        {"Type": "Video", "Codec": "h264", "Conditions": [{"Condition": "LessThanEqual", "Property": "VideoBitDepth", "Value": "8", "IsRequired": false}, {"Condition": "LessThanEqual", "Property": "VideoLevel", "Value": "52", "IsRequired": false}]},
+        {"Type": "Video", "Codec": "hevc", "Conditions": hevc}
+      ],
+      "SubtitleProfiles": subs, "ContainerProfiles": []
+    }
+  end function
+
+  function play(s as object, film as object, audio as string, sub_ as string, convert as boolean) as object
+    body = {"UserId": s.user, "DeviceProfile": emby.profile(canPlay()), "MaxStreamingBitrate": 200000000, "AutoOpenLiveStream": true, "SubtitleStreamIndex": -1}
+    if convert
+      body["EnableDirectPlay"] = false
+      body["EnableDirectStream"] = false
+    end if
+    if audio <> "" then body["AudioStreamIndex"] = audio.toInt()
+    if sub_ <> "" then body["SubtitleStreamIndex"] = sub_.toInt()
+    info = net.one({url: s.url + "/Items/" + film.id + "/PlaybackInfo?" + net.query({"userId": s.user}), headers: emby.headers(s), body: body}, 60000)
+    if info?.MediaSources = invalid or info.MediaSources.count() = 0 then throw "The server found nothing it can play."
+    source = info.MediaSources[0]
+    out = {session: text(info.PlaySessionId), source: text(source.Id), subs: [], "audioTrack": 0}
+    if source.SupportsDirectPlay = true and not convert
+      out.url = emby.pass(s, "/Videos/" + film.id + "/stream?" + net.query({"static": "true", "mediaSourceId": source.Id, "playSessionId": out.session, "deviceId": deviceId()}))
+      out.format = formatOf(source.Container)
+      if audio <> "" then out.audioTrack = placeOf(film.audio, audio)
+    else if text(source.TranscodingUrl) <> ""
+      out.url = s.url + source.TranscodingUrl
+      out.format = "hls"
+    else
+      throw "The server can't convert this file for a Roku."
+    end if
+    for each t in source.MediaStreams
+      if t.Type = "Subtitle" and text(t.Index) = sub_ and t.DeliveryMethod = "External" and text(t.DeliveryUrl) <> ""
+        at = t.DeliveryUrl
+        if left(at, 1) = "/" then at = s.url + at
+        out.subs.push({"TrackName": at, "Language": text(t.Language, "und"), "Description": text(t.DisplayTitle)})
+      end if
+    end for
+    return out
+  end function
+
+  sub remember(s as object, film as object, going as object, state as string, at as float, paused as boolean)
+    path = "/Sessions/Playing"
+    if state = "progress" then path += "/Progress"
+    if state = "stop" then path += "/Stopped"
+    ticks& = int(at) * 10000000&
+    asked = [{url: s.url + path, headers: emby.headers(s), body: {"ItemId": film.id, "MediaSourceId": going.source, "PlaySessionId": going.session, "PositionTicks": ticks&, "IsPaused": paused, "CanSeek": true}}]
+    if state = "stop" then asked.push({url: s.url + "/Videos/ActiveEncodings?" + net.query({"deviceId": deviceId(), "playSessionId": going.session}), headers: emby.headers(s), method: "DELETE"})
+    net.all(asked, 8000)
+  end sub
+
+  sub mark(s as object, id as string, seen as boolean)
+    call = emby.ask(s, emby.own(s, "/PlayedItems/", "/UserPlayedItems/") + id)
+    call.method = pick(seen, "POST", "DELETE")
+    net.one(call)
+  end sub
+
+  ' ---------- adding one
+
+  ' What answers at an address, or invalid.
+  function find(address as string) as dynamic
+    tries = addressesOf(address)
+    asked = []
+    for each t in tries
+      asked.push({url: t + "/System/Info/Public"})
+    end for
+    answers = net.all(asked, 8000)
+    for n = 0 to tries.count() - 1
+      a = answers[n].data
+      if a <> invalid and text(a.Id) <> "" and text(a.Version) <> ""
+        ways = [tries[n]]
+        home = text(a.LocalAddress)
+        if left(home, 4) = "http" and home <> tries[n] then ways.unshift(home)
+        return {id: a.Id, name: text(a.ServerName, "Media server"), url: tries[n], ways: ways}
+      end if
+    end for
+    return invalid
+  end function
+
+  function signIn(found as object, name as string, password as string) as object
+    a = net.all([{url: found.url + "/Users/AuthenticateByName", headers: {"Authorization": emby.who(""), "X-Emby-Authorization": emby.who("")}, body: {"Username": name, "Pw": password}}])[0]
+    if a.code = 400 or a.code = 401 or a.code = 403 then throw found.name + " didn't accept that username and password."
+    return emby.signedIn(found, a)
+  end function
+
+  function signedIn(found as object, a as object) as object
+    if a.code <> 200 then throw net.problem(a.code)
+    if text(a.data?.AccessToken) = "" or text(a.data?.User?.Id) = "" then throw "Unexpected answer from the server."
+    found.token = a.data.AccessToken
+    found.user = a.data.User.Id
+    return found
+  end function
+
+  ' Jellyfin's Quick Connect: a code that the person approves where they are signed in already. Invalid if it's off.
+  function quick(found as object) as dynamic
+    h = {"Authorization": emby.who("")}
+    a = net.all([{url: found.url + "/QuickConnect/Initiate", headers: h, method: "POST"}], 8000)[0]
+    if a.code = 405 then a = net.all([{url: found.url + "/QuickConnect/Initiate", headers: h}], 8000)[0] ' before Jellyfin 10.9
+    if a.code <> 200 or text(a.data?.Code) = "" then return invalid
+    return {code: a.data.Code, secret: a.data.Secret}
+  end function
+
+  function quickDone(found as object, secret as string) as dynamic
+    h = {"Authorization": emby.who("")}
+    a = net.all([{url: found.url + "/QuickConnect/Connect?" + net.query({secret: secret}), headers: h}], 8000)[0]
+    if a.code = 404 then throw "The code ran out. Start again."
+    if a.data?.Authenticated <> true then return invalid
+    return emby.signedIn(found, net.all([{url: found.url + "/Users/AuthenticateWithQuickConnect", headers: h, body: {"Secret": secret}}])[0])
+  end function
+
+  ' Servers that answer on this network. Jellyfin and Emby listen for this question.
+  function near() as object
+    socket = createObject("roDatagramSocket")
+    socket.setBroadcast(true)
+    to_ = createObject("roSocketAddress")
+    to_.setAddress("255.255.255.255:7359")
+    socket.setSendToAddress(to_)
+    port = createObject("roMessagePort")
+    socket.setMessagePort(port)
+    socket.notifyReadable(true)
+    out = []
+    seen = {}
+    for each question in ["Who is JellyfinServer?", "who is EmbyServer?"]
+      socket.sendStr(question)
+    end for
+    clock = createObject("roTimespan")
+    while clock.totalMilliseconds() < 2500
+      msg = wait(2500 - clock.totalMilliseconds(), port)
+      if type(msg) = "roSocketEvent" and socket.isReadable()
+        a = net.read(socket.receiveStr(2048))
+        if a <> invalid and text(a.Id) <> "" and left(text(a.Address), 4) = "http" and seen[a.Id] = invalid
+          seen[a.Id] = true
+          out.push({id: a.Id, name: text(a.Name, "Media server"), address: a.Address})
+        end if
+      end if
+    end while
+    socket.close()
+    ' They don't say which kind they are here, but on their public page they do.
+    asked = []
+    for each s in out
+      asked.push({url: s.address + "/System/Info/Public"})
+    end for
+    answers = net.all(asked, 3000)
+    for n = 0 to out.count() - 1
+      product = lcase(text(answers[n].data?.ProductName))
+      out[n].type = "emby"
+      if product.inStr("jellyfin") >= 0 then out[n].type = "jellyfin"
+      if product.inStr("silo") >= 0 then out[n].type = "silo"
+    end for
+    return out
+  end function
+
+end namespace

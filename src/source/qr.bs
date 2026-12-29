@@ -1,0 +1,159 @@
+' A QR code, drawn here so that no other service sees what's in it.
+' Always version 7 with the least correction and the first pattern: 45 by 45, up to 154 characters.
+namespace qr
+
+  ' Rows of true and false, or invalid if it's too long.
+  function rows(words as string) as dynamic
+    letters = createObject("roByteArray")
+    letters.fromAsciiString(words)
+    if letters.count() > 154 then return invalid
+    grid = []
+    for y = 0 to 44
+      line = []
+      for x = 0 to 44
+        line.push(invalid)
+      end for
+      grid.push(line)
+    end for
+    qr.marks(grid)
+    qr.fill(grid, qr.bytes(letters))
+    return grid
+  end function
+
+  ' Everything that is the same in each code: corners, timing, and what says which kind this is.
+  sub marks(grid as object)
+    for each c in [[3, 3], [41, 3], [3, 41]]
+      for dy = -4 to 4
+        for dx = -4 to 4
+          x = c[0] + dx
+          y = c[1] + dy
+          far = abs(dx)
+          if abs(dy) > far then far = abs(dy)
+          if x >= 0 and x < 45 and y >= 0 and y < 45 then grid[y][x] = far <> 2 and far <> 4
+        end for
+      end for
+    end for
+    for n = 8 to 36
+      grid[6][n] = n mod 2 = 0
+      grid[n][6] = n mod 2 = 0
+    end for
+    for each c in [[22, 6], [6, 22], [22, 22], [38, 22], [22, 38], [38, 38]]
+      for dy = -2 to 2
+        for dx = -2 to 2
+          grid[c[1] + dy][c[0] + dx] = abs(dx) = 2 or abs(dy) = 2 or (dx = 0 and dy = 0)
+        end for
+      end for
+    end for
+    kind = "111011111000100" ' least correction, first pattern
+    for n = 0 to 14
+      on = kind.mid(14 - n, 1) = "1"
+      if n < 6
+        grid[n][8] = on
+      else if n < 8
+        grid[n + 1][8] = on
+      else if n = 8
+        grid[8][7] = on
+      else
+        grid[8][14 - n] = on
+      end if
+      if n < 8 then grid[8][44 - n] = on else grid[30 + n][8] = on
+    end for
+    grid[37][8] = true
+    version = "000111110010010100" ' 7
+    for n = 0 to 17
+      on = version.mid(17 - n, 1) = "1"
+      grid[n \ 3][34 + n mod 3] = on
+      grid[34 + n mod 3][n \ 3] = on
+    end for
+  end sub
+
+  ' The words in 156 bytes, in two halves with 20 bytes of correction each, taking turns.
+  function bytes(letters as object) as object
+    data = [64 + (letters.count() >> 4), (letters.count() and 15) << 4]
+    for each b in letters
+      data[data.count() - 1] += b >> 4
+      data.push((b and 15) << 4)
+    end for
+    filler = 236
+    while data.count() < 156
+      data.push(filler)
+      filler = 253 - filler
+    end while
+    power = []
+    log_ = []
+    v = 1
+    for n = 0 to 254
+      power[n] = v
+      log_[v] = n
+      v = v << 1
+      if v > 255 then v = qr.either(v, 285)
+    end for
+    by = [1]
+    for n = 0 to 19 ' what the correction is divided by
+      longer = [1]
+      for i = 1 to by.count()
+        longer[i] = qr.times(by[i - 1], power[n], power, log_)
+        if i < by.count() then longer[i] = qr.either(longer[i], by[i])
+      end for
+      by = longer
+    end for
+    checks = []
+    for half = 0 to 1
+      rest = []
+      for n = 0 to 97
+        if n < 78 then rest[n] = data[half * 78 + n] else rest[n] = 0
+      end for
+      for n = 0 to 77
+        first = rest[n]
+        if first <> 0
+          for i = 0 to 20
+            rest[n + i] = qr.either(rest[n + i], qr.times(by[i], first, power, log_))
+          end for
+        end if
+      end for
+      checks[half] = rest
+    end for
+    out = []
+    for n = 0 to 97
+      for half = 0 to 1
+        if n < 78 then out.push(data[half * 78 + n]) else out.push(checks[half][n])
+      end for
+    end for
+    return out
+  end function
+
+  function either(a as integer, b as integer) as integer
+    return (a or b) - (a and b)
+  end function
+
+  function times(a as integer, b as integer, power as object, log_ as object) as integer
+    if a = 0 or b = 0 then return 0
+    return power[(log_[a] + log_[b]) mod 255]
+  end function
+
+  ' Up and down in pairs of columns, from the right.
+  sub fill(grid as object, data as object)
+    n = 0
+    up = true
+    right_ = 44
+    while right_ > 0
+      if right_ = 6 then right_ = 5 ' the timing line
+      for step_ = 0 to 44
+        y = step_
+        if up then y = 44 - step_
+        for x = right_ to right_ - 1 step -1
+          if grid[y][x] = invalid
+            on = false
+            if n < 1568 then on = ((data[n \ 8] >> (7 - n mod 8)) and 1) = 1
+            if (x + y) mod 2 = 0 then on = not on
+            grid[y][x] = on
+            n++
+          end if
+        end for
+      end for
+      up = not up
+      right_ -= 2
+    end while
+  end sub
+
+end namespace

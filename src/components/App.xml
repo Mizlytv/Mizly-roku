@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="App" extends="Scene">
+  <interface>
+    <field id="link" type="assocarray" onChange="onLink" alwaysNotify="true" />
+    <field id="leave" type="boolean" alwaysNotify="true" />
+  </interface>
+  <script type="text/brighterscript" uri="pkg:/source/util.bs" />
+  <script type="text/brighterscript" uri="pkg:/source/scene.bs" />
+  <children>
+    <Group id="pages" />
+    <Rail id="rail" visible="false" />
+  </children>
+</component>

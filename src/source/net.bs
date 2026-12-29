@@ -1,0 +1,91 @@
+' Requests to media servers. Only in tasks: a Roku doesn't allow them where the screen is drawn.
+namespace net
+
+  ' Asks everything at once. Each answer is {code, data} in the place of its question; code is 0 or less when nothing answered.
+  function all(asked as object, wait_ = 20000 as integer) as object
+    port = createObject("roMessagePort")
+    going = {}
+    answers = []
+    for i = 0 to asked.count() - 1
+      answers[i] = {code: 0, data: invalid}
+      q = asked[i]
+      t = createObject("roUrlTransfer")
+      t.setMessagePort(port)
+      t.setCertificatesFile("common:/certs/ca-bundle.crt")
+      t.initClientCertificates()
+      t.enableEncodings(true)
+      t.retainBodyOnError(true)
+      t.setUrl(q.url)
+      t.addHeader("Accept", "application/json")
+      t.addHeader("User-Agent", "Mizly")
+      if q.headers <> invalid then t.setHeaders(net.join(q.headers, {"Accept": "application/json", "User-Agent": "Mizly"}, q.body <> invalid))
+      if q.method <> invalid then t.setRequest(q.method)
+      if q.body <> invalid
+        ok = t.asyncPostFromString(formatJson(q.body))
+      else if q.method = "POST"
+        ok = t.asyncPostFromString("")
+      else
+        ok = t.asyncGetToString()
+      end if
+      if ok then going[t.getIdentity().toStr()] = {at: i, transfer: t}
+    end for
+    clock = createObject("roTimespan")
+    while going.count() > 0
+      left = wait_ - clock.totalMilliseconds()
+      if left <= 0 then exit while
+      msg = wait(left, port)
+      if type(msg) = "roUrlEvent"
+        id = msg.getSourceIdentity().toStr()
+        if going[id] <> invalid
+          answers[going[id].at] = {code: msg.getResponseCode(), data: net.read(msg.getString())}
+          going.delete(id)
+        end if
+      end if
+    end while
+    for each id in going
+      going[id].transfer.asyncCancel()
+    end for
+    return answers
+  end function
+
+  ' One question. Throws when it doesn't work, unless it may fail.
+  function one(q as object, wait_ = 20000 as integer) as dynamic
+    a = net.all([q], wait_)[0]
+    if a.code < 200 or a.code > 299 then throw net.problem(a.code)
+    return a.data
+  end function
+
+  ' Never an address: those can hold a key.
+  function problem(code as integer) as string
+    if code = 401 then return "It no longer accepts this sign-in. Remove the server in Settings and add it again."
+    if code = 403 then return "This sign-in isn't allowed to do that."
+    if code = 404 then return "Not found on the server."
+    if code > 0 then return "The server answered with error " + code.toStr() + "."
+    return "Couldn't reach the server."
+  end function
+
+  function read(body as string) as dynamic
+    if body = "" then return invalid
+    first = left(body.trim(), 1)
+    if first <> "{" and first <> "[" then return invalid
+    return parseJson(body)
+  end function
+
+  function join(a as object, b as object, json as boolean) as object
+    out = {}
+    out.append(b)
+    out.append(a)
+    if json then out["Content-Type"] = "application/json"
+    return out
+  end function
+
+  function query(values as object) as string
+    parts = []
+    for each name in values
+      v = values[name]
+      if v <> invalid then parts.push(name.encodeUriComponent() + "=" + v.toStr().encodeUriComponent())
+    end for
+    return parts.join("&")
+  end function
+
+end namespace

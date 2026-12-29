@@ -1,0 +1,24 @@
+name: Build
+on:
+  push: {branches: [main]}
+  workflow_dispatch:
+permissions: {contents: write}
+concurrency: build
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 24, cache: npm}
+      - run: npm ci
+      - run: npm test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: pictures, path: test/pictures, retention-days: 7}
+      - name: Publish a new version
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          v="v$(sed -n 's/^major_version=//p' src/manifest).$(sed -n 's/^minor_version=//p' src/manifest).$(sed -n 's/^build_version=//p' src/manifest)"
+          gh release view "$v" >/dev/null 2>&1 || gh release create "$v" out/Mizly-roku.zip --target "$GITHUB_SHA" --title "Mizly for Roku $v" --notes "How to install it is in the README."

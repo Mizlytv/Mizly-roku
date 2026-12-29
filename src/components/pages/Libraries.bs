@@ -1,0 +1,107 @@
+' Everything in one library, from A to Z.
+import "pkg:/source/util.bs"
+import "pkg:/source/scene.bs"
+import "pkg:/source/cards.bs"
+
+const PAGE = 60
+
+sub init()
+  m.tabs = m.top.findNode("tabs")
+  m.grid = m.top.findNode("grid")
+  m.note = m.top.findNode("note")
+  m.tabs.observeField("picked", "onTab")
+  m.grid.observeField("itemFocused", "onFocused")
+  m.grid.observeField("itemSelected", "onPicked")
+  m.found = []
+end sub
+
+sub open()
+  m.note.text = "Loading…"
+  m.left = m.global.servers.count()
+  m.work = []
+  m.by = {}
+  for each s in m.global.servers
+    m.work.push(work({do: "libraries", server: s}, "onLibraries"))
+  end for
+end sub
+
+sub awake()
+  if m.grid.content <> invalid and m.grid.content.getChildCount() > 0 and m.came = true then m.grid.setFocus(true) else m.tabs.setFocus(true)
+end sub
+
+sub onLibraries(e as object)
+  a = e.getData()
+  m.left--
+  if a.libraries <> invalid then m.by[a.ask.server.id] = a.libraries
+  if m.left > 0 then return
+  names = []
+  for each s in m.global.servers
+    if m.by[s.id] <> invalid
+      for each l in m.by[s.id]
+        m.found.push(l)
+        names.push(l.title + pick(m.global.servers.count() > 1, "  ·  " + l.serverName, ""))
+      end for
+    end if
+  end for
+  m.tabs.items = names
+  m.note.text = pick(names.count() = 0, "No libraries with movies or shows.", "")
+  if names.count() > 0 then openLibrary(0)
+end sub
+
+sub onTab()
+  openLibrary(m.tabs.picked)
+end sub
+
+sub openLibrary(n as integer)
+  m.tabs.chosen = n
+  m.library = m.found[n]
+  m.cards = []
+  m.grid.content = createObject("roSGNode", "ContentNode")
+  m.came = false
+  m.note.text = "Loading…"
+  more()
+end sub
+
+sub more()
+  m.busy = true
+  l = m.library
+  m.loading = work({do: "items", server: serverOf(l.server), library: l.id, kind: l.kind, start: m.cards.count(), size: PAGE}, "onItems")
+end sub
+
+sub onItems(e as object)
+  a = e.getData()
+  if a.ask.library <> m.library.id or a.ask.server.id <> m.library.server then return ' another one was opened meanwhile
+  m.busy = false
+  m.note.text = text(a.error)
+  if a.items = invalid then return
+  m.all = a.items.count() < PAGE
+  for each c in a.items
+    m.cards.push(c)
+    n = m.grid.content.createChild("ContentNode")
+    n.addFields({card: c, episodes: false})
+  end for
+  if m.cards.count() = 0 then m.note.text = "Nothing in here."
+end sub
+
+sub onFocused()
+  m.came = m.grid.isInFocusChain() or m.came = true
+  if not m.busy and not m.all and m.grid.itemFocused > m.cards.count() - 22 then more()
+end sub
+
+sub onPicked()
+  m.top.go = {page: "Title", args: {card: m.cards[m.grid.itemSelected]}}
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+  if not press then return false
+  if key = "down" and m.tabs.isInFocusChain() and m.cards <> invalid and m.cards.count() > 0
+    m.grid.setFocus(true)
+    m.came = true
+    return true
+  end if
+  if key = "up" and m.grid.isInFocusChain()
+    m.tabs.setFocus(true)
+    return true
+  end if
+  return key = "right" or key = "down"
+end function

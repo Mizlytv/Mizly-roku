@@ -1,0 +1,79 @@
+' Searches all servers while someone types or speaks.
+import "pkg:/source/util.bs"
+import "pkg:/source/scene.bs"
+import "pkg:/source/cards.bs"
+
+sub init()
+  m.keys = m.top.findNode("keys")
+  m.grid = m.top.findNode("grid")
+  m.note = m.top.findNode("note")
+  m.keys.observeField("text", "onText")
+  m.grid.observeField("itemSelected", "onPicked")
+  m.wait = m.top.createChild("Timer") ' so not every letter is a question
+  m.wait.duration = 0.6
+  m.wait.observeField("fire", "look")
+end sub
+
+sub open()
+  m.cards = []
+  m.words = ""
+  m.note.text = "Movies and shows on all your servers"
+end sub
+
+sub awake()
+  if m.came = true and m.cards.count() > 0 then m.grid.setFocus(true) else m.keys.setFocus(true)
+end sub
+
+sub onText()
+  m.wait.control = "stop"
+  m.wait.control = "start"
+end sub
+
+sub look()
+  m.words = m.keys.text.trim()
+  m.by = {}
+  m.work = []
+  m.left = m.global.servers.count()
+  if len(m.words) < 2 then return
+  for each s in m.global.servers
+    m.work.push(work({do: "search", server: s, words: m.words}, "onFound"))
+  end for
+end sub
+
+sub onFound(e as object)
+  a = e.getData()
+  if a.ask.words <> m.words then return
+  m.left--
+  if a.items <> invalid then m.by[a.ask.server.id] = a.items
+  all = []
+  for each s in m.global.servers
+    if m.by[s.id] <> invalid then all.append(m.by[s.id])
+  end for
+  m.cards = cards.oneEach(all, orderOf())
+  root = createObject("roSGNode", "ContentNode")
+  for each c in m.cards
+    n = root.createChild("ContentNode")
+    n.addFields({card: c, episodes: false})
+  end for
+  m.grid.content = root
+  m.note.text = pick(m.cards.count() = 0, pick(m.left > 0, "Searching…", "Nothing found for “" + m.words + "”"), "")
+end sub
+
+sub onPicked()
+  m.came = true
+  m.top.go = {page: "Title", args: {card: m.cards[m.grid.itemSelected]}}
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+  if not press then return false
+  if key = "right" and m.keys.isInFocusChain() and m.cards.count() > 0
+    m.grid.setFocus(true)
+    return true
+  end if
+  if key = "left" and m.grid.isInFocusChain()
+    m.keys.setFocus(true)
+    m.came = false
+    return true
+  end if
+  return key = "right" or key = "up" or key = "down"
+end function

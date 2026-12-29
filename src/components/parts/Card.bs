@@ -1,0 +1,63 @@
+' One title in a row or a grid.
+import "pkg:/source/scene.bs"
+import "pkg:/source/util.bs"
+
+sub init()
+  for each id in ["empty", "name", "picture", "track", "done", "corners", "seen", "ring", "title", "sub"]
+    m[id] = m.top.findNode(id)
+  end for
+end sub
+
+sub onSize()
+  w = m.top.width
+  h = m.top.height - 76
+  if w < 1 or h < 1 then return
+  for each n in [m.empty, m.picture, m.corners]
+    n.width = w
+    n.height = h
+  end for
+  m.name.width = w - 24
+  m.name.height = h
+  m.name.translation = [12, 0]
+  m.ring.width = w + 16
+  m.ring.height = h + 16
+  m.ring.translation = [-8, -8]
+  m.track.width = w
+  m.track.translation = [0, h - 8]
+  m.done.translation = [0, h - 8]
+  m.seen.translation = [w - 50, 10]
+  m.title.width = w
+  m.title.translation = [0, h + 12]
+  m.sub.width = w
+  m.sub.translation = [0, h + 42]
+  onContent()
+end sub
+
+sub onContent()
+  c = m.top.itemContent?.card
+  if c = invalid or m.top.width < 1 then return
+  wide = m.top.width > m.top.height
+  m.picture.uri = pick(wide, text(c.still, c.wide), c.poster)
+  if m.top.itemContent.episodes = true
+    say(m.title, c.sub)
+    say(m.sub, c.code)
+    say(m.name, c.sub)
+  else
+    say(m.title, c.title)
+    line = c.sub
+    if c.code <> "" then line = c.code + "  " + c.sub
+    say(m.sub, line)
+    say(m.name, c.title)
+  end if
+  m.track.visible = c.percent > 0 and not c.seen
+  m.done.visible = m.track.visible
+  m.done.width = m.top.width * c.percent / 100
+  m.seen.visible = c.seen
+end sub
+
+sub onFocus()
+  here = m.top.rowListHasFocus or m.top.gridHasFocus
+  m.ring.opacity = 0
+  if not here then return
+  if m.top.gridHasFocus then m.ring.opacity = m.top.focusPercent else m.ring.opacity = m.top.focusPercent * m.top.rowFocusPercent
+end sub

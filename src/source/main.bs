@@ -1,0 +1,18 @@
+sub main(args as dynamic)
+  screen = createObject("roSGScreen")
+  port = createObject("roMessagePort")
+  screen.setMessagePort(port)
+  input = createObject("roInput")
+  input.setMessagePort(port)
+  scene = screen.createScene("App")
+  screen.show()
+  scene.observeField("leave", port)
+  scene.link = args
+  while true
+    msg = wait(0, port)
+    kind = type(msg)
+    if kind = "roSGScreenEvent" and msg.isScreenClosed() then return
+    if kind = "roSGNodeEvent" and msg.getField() = "leave" then return
+    if kind = "roInputEvent" and msg.isInput() then scene.link = msg.getInfo()
+  end while
+end sub

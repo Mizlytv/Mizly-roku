@@ -1,0 +1,136 @@
+' A title in a list, whatever server it's on:
+' {server, serverName, id, kind, title, sub, code, percent, seen, poster, wide, art, overview, ids, also}
+namespace cards
+
+  function episodeCode(season as dynamic, episode as dynamic) as string
+    if season = invalid or episode = invalid then return ""
+    return "S" + season.toStr() + " E" + episode.toStr()
+  end function
+
+  function share(position as dynamic, whole as dynamic) as integer
+    if position = invalid or whole = invalid then return 0
+    if position <= 0 or whole <= 0 then return 0
+    n = cint(100 * position / whole)
+    if n > 100 then n = 100
+    return n
+  end function
+
+  ' true or false when both have a public id from the same database, like "tmdb:603". Otherwise invalid.
+  function agree(a as object, b as object) as dynamic
+    common = false
+    for each x in a
+      for each y in b
+        if x = y then return true
+        if x.split(":")[0] = y.split(":")[0] then common = true
+      end for
+    end for
+    if common then return false
+    return invalid
+  end function
+
+  ' Without ids everything has to match, because two titles as one is worse than one title twice.
+  function same(a as object, b as object) as boolean
+    if a.kind <> b.kind then return false
+    known = cards.agree(a.ids, b.ids)
+    if known <> invalid then return known
+    if lcase(a.title) <> lcase(b.title) then return false
+    if a.kind = "episode" then return a.code <> "" and a.code = b.code
+    return a.sub <> "" and a.sub = b.sub
+  end function
+
+  ' The same title on several servers becomes one. The server that comes first in "order" goes first, and the others stand by.
+  function oneEach(list as object, order as object) as object
+    out = []
+    near = {}
+    for each c in list
+      keys = [c.kind + " " + lcase(c.title)]
+      for each id in c.ids
+        keys.push(c.kind + " " + id)
+      end for
+      place = -1
+      again = false
+      for each k in keys
+        for each n in cards.at(near, k)
+          o = out[n]
+          if cards.has(o, c.server, c.id) then again = true
+          ' Twice on one server stays twice: those are two files that somebody keeps on purpose.
+          if place < 0 and not cards.has(o, c.server, invalid) and cards.same(o, c) then place = n
+        end for
+      end for
+      if again then continue for
+      if place < 0
+        place = out.count()
+        mine = {}
+        mine.append(c)
+        mine.also = []
+        out.push(mine)
+      else
+        o = out[place]
+        best = {}
+        if order[c.server] < order[o.server]
+          best.append(c)
+          best.also = [{server: o.server, serverName: o.serverName, id: o.id}]
+        else
+          best.append(o)
+          best.also = [{server: c.server, serverName: c.serverName, id: c.id}]
+        end if
+        best.also.append(o.also)
+        if o.percent > c.percent then best.percent = o.percent else best.percent = c.percent
+        best.seen = o.seen or c.seen
+        out[place] = best
+      end if
+      for each k in keys
+        list_ = cards.at(near, k)
+        list_.push(place)
+        near[k] = list_
+      end for
+    end for
+    return out
+  end function
+
+  function at(near as object, key as string) as object
+    if near[key] = invalid then return []
+    return near[key]
+  end function
+
+  function has(card as object, server as string, id as dynamic) as boolean
+    if card.server = server and (id = invalid or card.id = id) then return true
+    for each a in card.also
+      if a.server = server and (id = invalid or a.id = id) then return true
+    end for
+    return false
+  end function
+
+  ' Rows of all servers, in the order of the servers. Rows with the same name become one, taking turns.
+  function oneRowEach(rows as object, order as object) as object
+    names = []
+    by = {}
+    for each r in rows
+      if by[r.title] = invalid
+        by[r.title] = []
+        names.push(r.title)
+      end if
+      by[r.title].push(r)
+    end for
+    out = []
+    for each name in names
+      list = []
+      n = 0
+      going = true
+      while going
+        going = false
+        for each r in by[name]
+          if n < r.items.count()
+            list.push(r.items[n])
+            going = true
+          end if
+        end for
+        n++
+      end while
+      list = cards.oneEach(list, order)
+      if list.count() > 0 then out.push({title: name, wide: by[name][0].wide, items: list})
+    end for
+    return out
+  end function
+
+end namespace

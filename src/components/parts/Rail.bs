@@ -1,0 +1,75 @@
+' Where to go, at the left of the main pages.
+sub init()
+  m.names = ["Home", "Libraries", "Search", "Settings"]
+  icons = ["home", "library", "search", "settings"]
+  m.items = []
+  font = createObject("roSGNode", "Font")
+  font.uri = "pkg:/fonts/Medium.ttf"
+  font.size = 20
+  for n = 0 to 3
+    g = m.top.createChild("Group")
+    g.translation = [14, 300 + n * 124]
+    back = g.createChild("Poster")
+    back.uri = "pkg:/images/box.9.png"
+    back.width = 112
+    back.height = 104
+    icon = g.createChild("Poster")
+    icon.uri = "pkg:/images/" + icons[n] + ".png"
+    icon.width = 42
+    icon.height = 42
+    icon.translation = [35, 16]
+    name = g.createChild("Label")
+    name.text = m.names[n]
+    name.font = font
+    name.width = 112
+    name.horizAlign = "center"
+    name.translation = [0, 66]
+    m.items.push({back: back, icon: icon, name: name})
+  end for
+  m.at = 0
+  m.top.focusable = true
+  m.top.observeField("focusedChild", "onFocus")
+  paint()
+end sub
+
+sub onFocus()
+  if m.top.hasFocus()
+    for n = 0 to 3
+      if m.names[n] = m.top.page then m.at = n
+    end for
+  end if
+  paint()
+end sub
+
+sub paint()
+  here = m.top.hasFocus()
+  for n = 0 to 3
+    i = m.items[n]
+    on_ = here and n = m.at
+    mine = m.names[n] = m.top.page
+    i.back.visible = on_ or mine
+    i.back.blendColor = "0xFFFFFFFF"
+    i.back.opacity = 1
+    if not on_ then i.back.opacity = 0.14
+    ink = "0xFFFFFFFF"
+    if on_ then ink = "0x101012FF"
+    i.icon.blendColor = ink
+    i.name.color = ink
+  end for
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+  if not press then return false
+  if key = "up" or key = "down"
+    if key = "up" then m.at = m.at - 1 else m.at = m.at + 1
+    if m.at < 0 then m.at = 0
+    if m.at > 3 then m.at = 3
+    paint()
+    return true
+  end if
+  if key = "OK"
+    m.top.picked = m.names[m.at]
+    return true
+  end if
+  return false
+end function

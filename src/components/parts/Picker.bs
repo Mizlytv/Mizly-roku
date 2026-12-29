@@ -1,0 +1,35 @@
+' A list at the right to choose one thing from.
+import "pkg:/source/util.bs"
+
+sub init()
+  m.list = m.top.findNode("list")
+  m.list.observeField("itemSelected", "onPicked")
+  m.top.observeField("focusedChild", "onFocus")
+end sub
+
+sub onTitle()
+  m.top.findNode("title_").text = m.top.title
+end sub
+
+sub onOptions()
+  root = createObject("roSGNode", "ContentNode")
+  for n = 0 to m.top.options.count() - 1
+    i = root.createChild("ContentNode")
+    i.title = pick(n = m.top.chosen, "• ", "") + m.top.options[n]
+  end for
+  m.list.content = root
+  m.list.jumpToItem = within(m.top.chosen, m.top.options.count())
+end sub
+
+sub onFocus()
+  if m.top.hasFocus() then m.list.setFocus(true)
+end sub
+
+sub onPicked()
+  m.top.picked = m.list.itemSelected
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+  if press and (key = "back" or key = "left") then m.top.closed = true
+  return true
+end function

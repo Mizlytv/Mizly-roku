@@ -1,0 +1,77 @@
+' Round buttons next to each other. "chosen" marks one of them, like the library that is open.
+import "pkg:/source/scene.bs"
+import "pkg:/source/util.bs"
+
+sub init()
+  m.row = m.top.findNode("row")
+  m.font = createObject("roSGNode", "Font")
+  m.font.uri = "pkg:/fonts/Medium.ttf"
+  m.font.size = 28
+  m.all = []
+  m.top.focusable = true
+  m.top.observeField("focusedChild", "paint")
+end sub
+
+sub build()
+  m.row.removeChildrenIndex(m.row.getChildCount(), 0)
+  m.all = []
+  x = 0
+  for each name in m.top.items
+    g = m.row.createChild("Group")
+    g.translation = [x, 0]
+    back = g.createChild("Poster")
+    back.uri = "pkg:/images/pill.9.png"
+    label = g.createChild("Label")
+    label.font = m.font
+    say(label, name)
+    label.height = 66
+    label.vertAlign = "center"
+    label.translation = [34, 0]
+    wide = label.boundingRect().width + 68
+    back.width = wide
+    back.height = 66
+    m.all.push({back: back, label: label, x: x, wide: wide})
+    x += wide + 16
+  end for
+  m.top.at = within(m.top.at, m.all.count())
+  paint()
+end sub
+
+sub paint()
+  here = m.top.hasFocus()
+  for n = 0 to m.all.count() - 1
+    i = m.all[n]
+    on_ = here and n = m.top.at
+    i.back.opacity = 0.14
+    if n = m.top.chosen then i.back.opacity = 0.32
+    if on_ then i.back.opacity = 1
+    ink = "0xFFFFFFFF"
+    if on_ then ink = "0x101012FF"
+    i.label.color = ink
+  end for
+  ' More than fits moves along.
+  if m.all.count() = 0 then return
+  i = m.all[within(m.top.at, m.all.count())]
+  over = i.x + i.wide - m.top.room
+  if over < 0 then over = 0
+  m.row.translation = [-over, 0]
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+  if not press then return false
+  if key = "left" and m.top.at > 0
+    m.top.at = m.top.at - 1
+    m.top.moved = m.top.at
+    return true
+  end if
+  if key = "right" and m.top.at < m.all.count() - 1
+    m.top.at = m.top.at + 1
+    m.top.moved = m.top.at
+    return true
+  end if
+  if key = "OK" and m.all.count() > 0
+    m.top.picked = m.top.at
+    return true
+  end if
+  return key = "right"
+end function

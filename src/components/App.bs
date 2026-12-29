@@ -1,0 +1,96 @@
+sub init()
+  m.top.backgroundColor = "0x101012FF"
+  m.top.backgroundUri = ""
+  agent = createObject("roHttpAgent") ' pictures come over https too
+  agent.setCertificatesFile("common:/certs/ca-bundle.crt")
+  agent.initClientCertificates()
+  m.top.setHttpAgent(agent)
+  colors = createObject("roSGNode", "RSGPalette") ' for the Roku's own dialogs and keyboards
+  colors.colors = {
+    DialogBackgroundColor: "0x1C1C20FF", DialogItemColor: "0xFFFFFFFF", DialogTextColor: "0xFFFFFFFF", DialogSecondaryTextColor: "0xFFFFFFB3", DialogSecondaryItemColor: "0xFFFFFF33"
+    DialogFocusColor: "0xFFFFFFFF", DialogFocusItemColor: "0x101012FF", DialogInputFieldColor: "0xFFFFFF1F", DialogKeyboardColor: "0xFFFFFF1F", DialogFootprintColor: "0xFFFFFF33"
+    PrimaryTextColor: "0xFFFFFFFF", SecondaryTextColor: "0xFFFFFFB3", FocusColor: "0xFFFFFFFF", FocusItemColor: "0x101012FF", KeyboardColor: "0xFFFFFF1F", InputFieldColor: "0xFFFFFF1F"
+  }
+  m.top.palette = colors
+  m.global.addFields({servers: savedServers()})
+  m.pages = m.top.findNode("pages")
+  m.rail = m.top.findNode("rail")
+  m.rail.observeField("picked", "onRail")
+  m.stack = []
+  if m.global.servers.count() = 0 then show("Add", {first: true}, true) else show("Home", {}, true)
+end sub
+
+' A page from another app, or from the voice remote: "server/title".
+sub onLink()
+  id = text(m.top.link?.contentId)
+  if id.inStr("/") < 0 then return
+  s = serverOf(id.split("/")[0])
+  if s <> invalid then show("Title", {card: {server: s.id, serverName: s.name, id: id.split("/")[1], also: []}, play: true}, false)
+end sub
+
+sub show(name as string, args as object, root as boolean)
+  if root
+    while m.stack.count() > 0
+      m.pages.removeChild(m.stack.pop())
+    end while
+    m.rail.visible = m.global.servers.count() > 0
+    m.rail.page = name
+  else
+    m.stack.peek().visible = false
+    m.rail.visible = false
+  end if
+  page = createObject("roSGNode", name)
+  m.pages.appendChild(page)
+  m.stack.push(page)
+  page.observeField("go", "onGo")
+  page.args = args
+  page.callFunc("awake")
+end sub
+
+' A page asks for another one: {page, args, root}, or {back: true}.
+sub onGo(e as object)
+  to_ = e.getData()
+  if to_.back = true
+    back()
+  else
+    show(to_.page, to_.args, to_.root = true)
+  end if
+end sub
+
+sub back()
+  if m.stack.count() < 2 then return
+  m.pages.removeChild(m.stack.pop())
+  page = m.stack.peek()
+  page.visible = true
+  m.rail.visible = m.stack.count() = 1 and m.global.servers.count() > 0
+  page.callFunc("awake")
+end sub
+
+sub onRail()
+  if m.rail.picked = m.rail.page then m.stack.peek().callFunc("awake") else show(m.rail.picked, {}, true)
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+  if not press then return false
+  if key = "back"
+    if m.stack.count() > 1
+      back()
+      return true
+    end if
+    if m.rail.visible and not m.rail.isInFocusChain()
+      m.rail.setFocus(true)
+      return true
+    end if
+    m.top.leave = true
+    return true
+  end if
+  if key = "left" and m.rail.visible and m.stack.count() = 1 and not m.rail.isInFocusChain()
+    m.rail.setFocus(true)
+    return true
+  end if
+  if key = "right" and m.rail.isInFocusChain()
+    m.stack.peek().callFunc("awake")
+    return true
+  end if
+  return false
+end function

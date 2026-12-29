@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="Rail" extends="Group">
+  <interface>
+    <field id="page" type="string" onChange="paint" />
+    <field id="picked" type="string" alwaysNotify="true" />
+  </interface>
+  <children>
+    <Rectangle width="140" height="1080" color="0x101012E6" />
+  </children>
+</component>

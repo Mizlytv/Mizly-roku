@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="Buttons" extends="Group">
+  <interface>
+    <field id="items" type="stringarray" onChange="build" />
+    <field id="at" type="integer" onChange="paint" />
+    <field id="picked" type="integer" alwaysNotify="true" />
+    <field id="moved" type="integer" alwaysNotify="true" />
+    <field id="chosen" type="integer" value="-1" onChange="paint" />
+    <field id="room" type="integer" value="1700" />
+  </interface>
+  <children>
+    <Group id="row" />
+  </children>
+</component>

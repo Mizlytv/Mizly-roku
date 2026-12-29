@@ -1,0 +1,62 @@
+' For everything on the screen.
+
+' Has a server do something. The answer comes to the function of that name, as {ask, error, …}.
+function work(ask as object, then_ as string) as object
+  t = createObject("roSGNode", "Work")
+  t.ask = ask
+  t.observeField("answer", then_)
+  t.control = "run"
+  m.lastWork = t
+  return t
+end function
+
+function serverOf(id as string) as dynamic
+  for each s in m.global.servers
+    if s.id = id then return s
+  end for
+  return invalid
+end function
+
+' Lower goes first.
+function orderOf() as object
+  out = {}
+  n = 0
+  for each s in m.global.servers
+    out[s.id] = n
+    n++
+  end for
+  return out
+end function
+
+' Mizly's own letters have no Greek, Cyrillic, Japanese and so on. For those there is the Roku's.
+sub say(label as object, words as string)
+  if label.ours = invalid
+    label.addField("ours", "node", false)
+    label.ours = label.font
+  end if
+  font = label.ours
+  for i = 1 to len(words)
+    c = asc(mid(words, i, 1))
+    if c > 591 and (c < 8192 or c > 8482)
+      font = createObject("roSGNode", "Font")
+      font.uri = "font:SystemFontFile"
+      font.size = label.ours.size
+      exit for
+    end if
+  end for
+  label.font = font
+  label.text = words
+end sub
+
+sub tell(title as string, words as string)
+  d = createObject("roSGNode", "StandardMessageDialog")
+  d.title = title
+  d.message = [words]
+  d.buttons = ["OK"]
+  d.observeField("buttonSelected", "onTold")
+  m.top.getScene().dialog = d
+end sub
+
+sub onTold(e as object)
+  e.getRoSGNode().close = true
+end sub

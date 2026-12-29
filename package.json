@@ -1,0 +1,17 @@
+{
+  "name": "mizly-roku",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "check": "bsc --noEmit",
+    "build": "bsc",
+    "test": "npm run build && node test/run.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "brighterscript": "^0.73.10",
+    "brs-node": "2.7.3"
+  }
+}

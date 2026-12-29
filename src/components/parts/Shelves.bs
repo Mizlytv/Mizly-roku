@@ -1,0 +1,63 @@
+' Rows of titles: {title, wide, episodes, items}.
+sub init()
+  t = m.top
+  t.itemComponentName = "Card"
+  t.numRows = 2
+  t.itemSize = [1840, 391]
+  t.itemSpacing = [0, 88]
+  t.rowItemSpacing = [[28, 0]]
+  t.showRowLabel = [true]
+  t.rowLabelOffset = [[0, 20]]
+  t.rowLabelColor = "0xFFFFFFFF"
+  font = createObject("roSGNode", "Font")
+  font.uri = "pkg:/fonts/Bold.ttf"
+  font.size = 32
+  t.rowLabelFont = font
+  t.drawFocusFeedback = false
+  t.rowFocusAnimationStyle = "floatingFocus"
+  t.vertFocusAnimationStyle = "fixedFocus"
+  t.observeField("rowItemFocused", "onFocused")
+  t.observeField("rowItemSelected", "onPicked")
+end sub
+
+sub onShelves()
+  root = createObject("roSGNode", "ContentNode")
+  sizes = []
+  heights = []
+  for each s in m.top.shelves
+    row = root.createChild("ContentNode")
+    row.title = s.title
+    size = [210, 391]
+    if s.wide = true then size = [380, 290]
+    sizes.push(size)
+    heights.push(size[1])
+    for each c in s.items
+      n = row.createChild("ContentNode")
+      n.addFields({card: c, episodes: s.episodes = true})
+    end for
+  end for
+  if sizes.count() = 0 then sizes = [[210, 391]]
+  at = m.top.rowItemFocused
+  m.top.rowItemSize = sizes
+  m.top.rowHeights = heights
+  m.top.content = root
+  if at <> invalid and at.count() = 2 and at[0] >= 0 and at[0] < m.top.shelves.count() and at[1] < m.top.shelves[at[0]].items.count() then m.top.jumpToRowItem = at
+end sub
+
+function cardAt(at as dynamic) as dynamic
+  if at = invalid or at.count() < 2 or at[0] < 0 or at[0] >= m.top.shelves.count() then return invalid
+  items = m.top.shelves[at[0]].items
+  if at[1] < 0 or at[1] >= items.count() then return invalid
+  return items[at[1]]
+end function
+
+sub onFocused()
+  c = cardAt(m.top.rowItemFocused)
+  if c <> invalid then m.top.focused = c
+end sub
+
+sub onPicked()
+  at = m.top.rowItemSelected
+  c = cardAt(at)
+  if c <> invalid then m.top.picked = {card: c, row: at[0], place: at[1]}
+end sub

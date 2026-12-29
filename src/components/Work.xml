@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="Work" extends="Task">
+  <interface>
+    <field id="ask" type="assocarray" />
+    <field id="answer" type="assocarray" />
+  </interface>
+</component>

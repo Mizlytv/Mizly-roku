@@ -1,0 +1,239 @@
+' Adding media servers.
+import "pkg:/source/util.bs"
+import "pkg:/source/scene.bs"
+import "pkg:/source/qr.bs"
+
+sub init()
+  for each id in ["title", "words", "list", "code", "number", "wait", "qr", "squares", "other"]
+    m[id] = m.top.findNode(id)
+  end for
+  m.list.observeField("itemSelected", "onPicked")
+  m.other.observeField("picked", "onOther")
+  m.near = []
+end sub
+
+sub open()
+  start()
+  m.look = work({do: "near"}, "onNear")
+end sub
+
+sub awake()
+  if m.code.visible then m.other.setFocus(true) else m.list.setFocus(true)
+end sub
+
+sub start()
+  stop_()
+  first = m.top.args.first = true
+  m.title.text = pick(first, "Welcome to Mizly", "Add a server")
+  m.words.text = pick(first, "Your Plex, Jellyfin, Emby and Silo in one place. Which one do you want to add first?", "Which one do you want to add?")
+  m.list.visible = true
+  fill()
+end sub
+
+sub stop_()
+  if m.waiting <> invalid then m.waiting.control = "stop"
+  m.waiting = invalid
+  m.code.visible = false
+  m.qr.visible = false
+end sub
+
+sub fill()
+  root = createObject("roSGNode", "ContentNode")
+  m.options = []
+  for each s in m.near
+    if serverOf(s.id) = invalid
+      root.createChild("ContentNode").title = s.name + "  ·  found on your network"
+      m.options.push({type: s.type, address: s.address})
+    end if
+  end for
+  for each kind in ["Plex", "Jellyfin", "Emby", "Silo"]
+    root.createChild("ContentNode").title = kind
+    m.options.push({type: lcase(kind), address: ""})
+  end for
+  m.list.content = root
+end sub
+
+sub onNear(e as object)
+  if e.getData().near = invalid then return
+  m.near = e.getData().near
+  if m.list.visible then fill()
+end sub
+
+sub onPicked()
+  o = m.options[m.list.itemSelected]
+  m.kind = o.type
+  if m.kind = "plex"
+    m.step = work({do: "plexCode"}, "onPlexCode")
+  else if o.address <> ""
+    find(o.address)
+  else
+    askFor("Address of your server", ["For example 192.168.1.20:8096 or media.example.com"], "", false, "onAddress")
+  end if
+end sub
+
+' ---------- typing
+
+sub askFor(title as string, words as object, start_ as string, secret as boolean, then_ as string)
+  d = createObject("roSGNode", "StandardKeyboardDialog")
+  d.title = title
+  d.message = words
+  d.text = start_
+  d.buttons = ["Continue", "Cancel"]
+  if secret then d.textEditBox.secureMode = true
+  d.observeField("buttonSelected", then_)
+  m.top.getScene().dialog = d
+end sub
+
+' What was typed, or invalid if they went back.
+function typedIn(e as object) as dynamic
+  d = e.getRoSGNode()
+  words = d.text
+  d.close = true
+  if e.getData() <> 0 then return invalid
+  return words
+end function
+
+sub onAddress(e as object)
+  a = typedIn(e)
+  if a <> invalid and a.trim() <> "" then find(a)
+end sub
+
+sub find(address as string)
+  m.words.text = "Looking for it…"
+  m.step = work({do: "find", address: address, quick: m.kind = "jellyfin"}, "onFind")
+end sub
+
+sub onFind(e as object)
+  a = e.getData()
+  if failed(a) then return
+  m.found = a.found
+  m.found.type = m.kind
+  if a.quick = invalid
+    askName([])
+    return
+  end if
+  showCode("Approve this code", "In Jellyfin, on a phone or computer where you're signed in, open your profile and choose Quick Connect. Then enter this code.", a.quick.code, ["Use a password", "Cancel"])
+  m.waiting = work({do: "quickDone", found: m.found, secret: a.quick.secret}, "onAdded")
+end sub
+
+sub askName(words as object)
+  askFor("Username on " + m.found.name, words, text(m.name), false, "onName")
+end sub
+
+sub onName(e as object)
+  a = typedIn(e)
+  if a = invalid or a = ""
+    start()
+    awake()
+    return
+  end if
+  m.name = a
+  askFor("Password of " + a, ["Leave it empty if there is none."], "", true, "onPassword")
+end sub
+
+sub onPassword(e as object)
+  a = typedIn(e)
+  if a = invalid
+    start()
+    awake()
+    return
+  end if
+  m.words.text = "Signing in…"
+  m.step = work({do: "signIn", found: m.found, name: m.name, password: a}, "onAdded")
+end sub
+
+' ---------- codes
+
+sub onPlexCode(e as object)
+  a = e.getData()
+  if failed(a) then return
+  words = "On a phone or computer, open plex.tv/link and enter this code."
+  if draw(a.pin.link) then words = "Scan this with your phone and approve Mizly. Or open plex.tv/link and enter the code."
+  showCode("Link your Plex", words, a.pin.code, ["Cancel"])
+  m.waiting = work({do: "plexDone", pin: a.pin}, "onAdded")
+end sub
+
+sub showCode(title as string, words as string, code as string, buttons as object)
+  m.title.text = title
+  m.words.text = words
+  m.number.text = code
+  m.wait.text = "Waiting for you…"
+  m.other.items = buttons
+  m.other.at = 0
+  m.list.visible = false
+  m.code.visible = true
+  m.other.setFocus(true)
+end sub
+
+function draw(link as string) as boolean
+  grid = invalid
+  if link <> "" then grid = qr.rows(link)
+  if grid = invalid then return false
+  m.squares.removeChildrenIndex(m.squares.getChildCount(), 0)
+  for y = 0 to 44
+    x = 0
+    while x < 45
+      from = x
+      while grid[y][x] = true
+        x++
+      end while
+      if x > from
+        r = m.squares.createChild("Rectangle")
+        r.color = "0x101012FF"
+        r.width = (x - from) * 8
+        r.height = 8
+        r.translation = [from * 8, y * 8]
+      end if
+      x++
+    end while
+  end for
+  m.qr.visible = true
+  return true
+end function
+
+sub onOther()
+  password = m.other.items[m.other.picked] = "Use a password"
+  start()
+  awake()
+  if password then askName([])
+end sub
+
+' ---------- the end
+
+function failed(a as object) as boolean
+  if a.error = invalid then return false
+  start()
+  awake()
+  tell("That didn't work", a.error)
+  return true
+end function
+
+sub onAdded(e as object)
+  a = e.getData()
+  if a.error <> invalid and a.ask.do = "signIn" ' a typo shouldn't cost them the address too
+    askName([a.error])
+    return
+  end if
+  if failed(a) then return
+  list = m.global.servers
+  for each s in a.added
+    if s.type = invalid then s.type = m.kind
+    for n = list.count() - 1 to 0 step -1
+      if list[n].id = s.id then list.delete(n) ' signed in again
+    end for
+    list.push({type: s.type, id: s.id, name: s.name, url: s.url, ways: s.ways, token: s.token, user: s.user})
+  end for
+  m.global.servers = list
+  saveServers(list)
+  stop_()
+  m.top.go = {page: "Home", args: {}, root: true}
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+  if press and key = "back" and m.code.visible
+    start()
+    awake()
+    return true
+  end if
+  return press and (key = "right" or key = "up" or key = "down")
+end function

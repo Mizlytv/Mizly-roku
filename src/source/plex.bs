@@ -1,0 +1,300 @@
+namespace plex
+
+  function headers(token as string) as object
+    d = createObject("roDeviceInfo")
+    h = {
+      "X-Plex-Client-Identifier": deviceId(), "X-Plex-Product": "Mizly", "X-Plex-Version": createObject("roAppInfo").getVersion(), "X-Plex-Platform": "Roku",
+      "X-Plex-Platform-Version": d.getOSVersion().major + "." + d.getOSVersion().minor, "X-Plex-Device": "Roku", "X-Plex-Device-Name": "Roku"
+    }
+    if token <> "" then h["X-Plex-Token"] = token
+    return h
+  end function
+
+  function ask(s as object, path as string, values = {} as object) as object
+    return {url: s.url + path + "?" + net.query(values), headers: plex.headers(s.token)}
+  end function
+
+  ' For what the Roku fetches by itself, which takes no headers.
+  function pass(s as object, path as string) as string
+    joint = "?"
+    if path.inStr("?") >= 0 then joint = "&"
+    return s.url + path + joint + net.query(plex.headers(s.token))
+  end function
+
+  function picture(s as object, path as string, width as integer, height as integer) as string
+    return s.url + "/photo/:/transcode?" + net.query({width: width, height: height, "minSize": 1, upscale: 1, url: path, "X-Plex-Token": s.token})
+  end function
+
+  ' Reads "tmdb://603", and the older "com.plexapp.agents.themoviedb://603?lang=en".
+  function publicId(guid as string) as string
+    cut = guid.inStr("://")
+    if cut < 0 then return ""
+    from = left(guid, cut).replace("com.plexapp.agents.", "")
+    id = mid(guid, cut + 4).split("?")[0]
+    if from = "themoviedb" then from = "tmdb"
+    if from = "thetvdb" then from = "tvdb"
+    if id = "" or (from <> "imdb" and from <> "tmdb" and from <> "tvdb" and from <> "plex") then return ""
+    if from <> "plex" and id.inStr("/") >= 0 then return "" ' an older episode has its show's number there
+    return from + ":" + id
+  end function
+
+  function card(s as object, m as object) as object
+    c = {server: s.id, "serverName": s.name, id: text(m.ratingKey), kind: text(m.type), title: text(m.title, "Unknown"), sub: text(m.year), code: "", percent: cards.share(m.viewOffset, m.duration), seen: number(m.viewCount) > 0, overview: text(m.summary), ids: [], also: []}
+    from = c.id
+    if m.type = "episode"
+      c.title = text(m.grandparentTitle, "Unknown")
+      c.sub = text(m.title)
+      c.code = cards.episodeCode(m.parentIndex, m.index)
+      from = text(m.grandparentRatingKey, c.id)
+      c.still = plex.picture(s, "/library/metadata/" + c.id + "/thumb", 600, 338)
+    else if m.type = "season"
+      c.kind = "show"
+      c.id = text(m.parentRatingKey)
+      c.title = text(m.parentTitle, "Unknown")
+      c.sub = text(m.title)
+      from = c.id
+    else if m.type = "show"
+      c.seen = number(m.leafCount) > 0 and number(m.viewedLeafCount) >= number(m.leafCount)
+    end if
+    c.poster = plex.picture(s, "/library/metadata/" + from + "/thumb", 330, 495)
+    c.wide = plex.picture(s, "/library/metadata/" + from + "/art", 600, 338)
+    c.art = plex.picture(s, "/library/metadata/" + from + "/art", 1280, 720)
+    all = [text(m["guid"])] ' Plex sends both spellings
+    if type(m["Guid"]) = "roArray"
+      for each g in m["Guid"]
+        all.push(text(g.id))
+      end for
+    end if
+    for each g in all
+      id = plex.publicId(g)
+      if id <> "" then c.ids.push(id)
+    end for
+    return c
+  end function
+
+  function list(s as object, found as dynamic) as object
+    out = []
+    if found = invalid then return out
+    for each m in found
+      if m.type = "movie" or m.type = "show" or m.type = "season" or m.type = "episode" then out.push(plex.card(s, m))
+    end for
+    return out
+  end function
+
+  function libraries(s as object) as object
+    out = []
+    a = net.one(plex.ask(s, "/library/sections"))
+    if a?.MediaContainer?.Directory = invalid then return out
+    for each d in a.MediaContainer.Directory
+      if d.type = "movie" or d.type = "show" then out.push({server: s.id, "serverName": s.name, id: text(d.key), title: text(d.title), kind: d.type})
+    end for
+    return out
+  end function
+
+  function rows(s as object) as object
+    answers = net.all([plex.ask(s, "/hubs/continueWatching", {count: 20, "includeGuids": 1}), plex.ask(s, "/hubs/promoted", {count: 20, "includeGuids": 1})])
+    if answers[1].code <> 200 and answers[0].code <> 200 then throw net.problem(answers[1].code)
+    out = []
+    for n = 0 to 1
+      hubs = answers[n].data?.MediaContainer?.Hub
+      if hubs <> invalid
+        for each h in hubs
+          again = lcase(text(h.hubIdentifier)).inStr("continue") >= 0 or text(h.title) = "Continue Watching"
+          if n = 0 or not again then out.push({title: pick(n = 0, "Continue Watching", text(h.title)), wide: n = 0, items: plex.list(s, h.Metadata)})
+        end for
+      end if
+    end for
+    return out
+  end function
+
+  function items(s as object, library as string, kind as string, start as integer, size as integer) as object
+    a = net.one(plex.ask(s, "/library/sections/" + library + "/all", {type: pick(kind = "movie", 1, 2), sort: "titleSort", "includeGuids": 1, "X-Plex-Container-Start": start, "X-Plex-Container-Size": size}))
+    return plex.list(s, a?.MediaContainer?.Metadata)
+  end function
+
+  function search(s as object, words as string) as object
+    out = []
+    a = net.one(plex.ask(s, "/hubs/search", {query: words, limit: 20, "includeGuids": 1}))
+    if a?.MediaContainer?.Hub = invalid then return out
+    for each h in a.MediaContainer.Hub
+      if h.type = "movie" or h.type = "show" then out.append(plex.list(s, h.Metadata))
+    end for
+    return out
+  end function
+
+  function item(s as object, id as string) as object
+    a = net.one(plex.ask(s, "/library/metadata/" + id, {"includeGuids": 1}))
+    if a?.MediaContainer?.Metadata = invalid or a.MediaContainer.Metadata.count() = 0 then throw net.problem(404)
+    m = a.MediaContainer.Metadata[0]
+    out = plex.card(s, m)
+    out.append({resume: number(m.viewOffset) / 1000, length: number(m.duration) / 1000, rated: text(m.contentRating), year: text(m.year), audio: [], subs: [], seasons: [], file: ""})
+    if out.kind = "episode" then out.show = text(m.grandparentRatingKey)
+    if out.kind = "show"
+      all = net.one(plex.ask(s, "/library/metadata/" + id + "/allLeaves"))
+      out.seasons = seasonsOf(plex.list(s, all?.MediaContainer?.Metadata), all?.MediaContainer?.Metadata, "parentIndex")
+      return out
+    end if
+    media = m.Media?[0]
+    part = media?.Part?[0]
+    if part = invalid then return out
+    out.media = {part: text(part.id), key: text(part.key), container: text(media.container), video: lcase(text(media.videoCodec)), profile: lcase(text(media.videoProfile)), kbps: number(media.bitrate), depth: 8, dolby: 0}
+    range = ""
+    if part.Stream <> invalid
+      for each t in part.Stream
+        track = {id: text(t.id), label: text(t.extendedDisplayTitle, text(t.displayTitle, "Track")), lang: text(t.languageCode, "und"), codec: lcase(text(t.codec)), key: text(t.key), channels: number(t.channels), default: t.selected = true}
+        if t.streamType = 1
+          out.media.depth = number(t.bitDepth)
+          out.media.dolby = number(t.DOVIProfile)
+          if text(t.colorTrc) = "smpte2084" then range = "HDR10"
+          if text(t.colorTrc) = "arib-std-b67" then range = "HLG"
+          if out.media.dolby > 0 then range = "Dolby Vision"
+        else if t.streamType = 2
+          out.audio.push(track)
+        else if t.streamType = 3
+          out.subs.push(track)
+        end if
+      end for
+    end if
+    out.file = fileWords(media.width, media.videoCodec, range)
+    return out
+  end function
+
+  ' Whether this Roku takes the file as it is.
+  function plays(film as object, audio as object, can as object) as boolean
+    f = film.media
+    if f.container <> "mkv" and f.container <> "mp4" and f.container <> "mov" then return false
+    if f.video = "h264"
+      if f.depth > 8 then return false
+    else if f.video = "hevc"
+      if not can.hevc or (f.depth > 8 and not can.hevc10) or (f.dolby = 5 and not can.dolby) then return false
+    else if can[f.video] <> true
+      return false
+    end if
+    sound = audio?.codec
+    if sound = invalid or sound = "" then return true
+    if sound = "ac3" or sound = "eac3" or sound = "dts" then return can[sound]
+    return sound = "aac" or sound = "mp3" or sound = "flac" or sound = "alac" or sound = "pcm"
+  end function
+
+  function play(s as object, film as object, audio as string, sub_ as string, convert as boolean) as object
+    if film.media = invalid then throw "The server found nothing it can play."
+    can = canPlay()
+    sound = invalid
+    for each t in film.audio
+      if (audio = "" and t.default) or t.id = audio or sound = invalid then sound = t
+    end for
+    words = invalid
+    for each t in film.subs
+      if t.id = sub_ and sub_ <> "" then words = t
+    end for
+    out = {session: createObject("roDeviceInfo").getRandomUUID(), source: "", subs: [], "audioTrack": 0, plex: true}
+    ' Text next to the file can be fetched. Text inside it, only SRT in an MKV is something that a Roku finds by itself.
+    beside = words <> invalid and words.key <> ""
+    within_ = words <> invalid and words.key = "" and film.media.container = "mkv" and (words.codec = "srt" or words.codec = "subrip")
+    if beside then out.subs.push({"TrackName": s.url + words.key + "?" + net.query({format: "srt", "X-Plex-Token": s.token}), "Language": words.lang, "Description": words.label})
+    if not convert and (words = invalid or beside or within_) and plex.plays(film, sound, can)
+      if within_ then out.inside = placeOf(film.subs, sub_)
+      out.url = plex.pass(s, film.media.key)
+      out.format = formatOf(film.media.container)
+      if audio <> "" then out.audioTrack = placeOf(film.audio, audio)
+      ' Newer servers give a file only to a player that asked first. When its owner's limits don't allow it, it's converted below.
+      yes = net.all([plex.asked(s, film, out, {protocol: "http", "directPlay": 1, "directStream": 0, subtitles: "none"})])[0]
+      if yes.code <> 200 or number(yes.data?.MediaContainer?.generalDecisionCode) <= 1000 then return out
+    end if
+    ' Plex has no choice of tracks for one play: it remembers them for the account.
+    choice = {}
+    if audio <> "" then choice["audioStreamID"] = audio
+    if words <> invalid and not beside then choice["subtitleStreamID"] = sub_
+    if choice.count() > 0
+      q = plex.ask(s, "/library/parts/" + film.media.part, choice)
+      q.method = "PUT"
+      net.one(q)
+    end if
+    want = {protocol: "hls", "directPlay": 0, "directStream": 1, "directStreamAudio": 1, "fastSeek": 1, "videoQuality": 99, "maxVideoBitrate": 20000, "videoResolution": "1920x1080", subtitles: pick(words <> invalid and not beside, "burn", "none")}
+    q = plex.asked(s, film, out, want)
+    decision = net.one(q, 60000)?.MediaContainer
+    if number(decision?.generalDecisionCode) >= 2000 then throw "Plex can't play this: " + text(decision.generalDecisionText)
+    out.url = q.url.replace("/decision?", "/start.m3u8?") + "&" + net.query(plex.headers(s.token))
+    out.format = "hls"
+    out.converts = true
+    out.audioTrack = 0
+    out.delete("inside")
+    return out
+  end function
+
+  function asked(s as object, film as object, going as object, want as object) as object
+    can = canPlay()
+    audio = "aac"
+    if can.ac3 then audio += ",ac3"
+    if can.eac3 then audio += ",eac3"
+    any = "container=*&videoCodec=*&audioCodec=*&subtitleCodec=*)"
+    values = {
+      path: "/library/metadata/" + film.id, "mediaIndex": 0, "partIndex": 0, "hasMDE": 1, session: going.session, "transcodeSessionId": going.session, "X-Plex-Session-Identifier": going.session,
+      "X-Plex-Client-Profile-Name": "Generic",
+      "X-Plex-Client-Profile-Extra": "add-direct-play-profile(type=videoProfile&protocol=http&" + any + "+add-transcode-target(type=videoProfile&context=streaming&protocol=hls&container=mpegts&videoCodec=h264&audioCodec=" + audio + ")+add-limitation(scope=videoCodec&scopeName=h264&type=upperBound&name=video.bitDepth&value=8)"
+    }
+    values.append(want)
+    return plex.ask(s, "/video/:/transcode/universal/decision", values)
+  end function
+
+  sub remember(s as object, film as object, going as object, state as string, at as float, paused as boolean)
+    now = "playing"
+    if paused then now = "paused"
+    if state = "stop" then now = "stopped"
+    length = cint(number(film.length) * 1000)
+    calls = [plex.ask(s, "/:/timeline", {"ratingKey": film.id, key: "/library/metadata/" + film.id, state: now, time: cint(at * 1000), duration: length, "X-Plex-Session-Identifier": going.session})]
+    if going.converts = true then calls.push(plex.ask(s, "/video/:/transcode/universal/" + pick(state = "stop", "stop", "ping"), {session: going.session}))
+    net.all(calls, 8000)
+  end sub
+
+  sub mark(s as object, id as string, seen as boolean)
+    net.one(plex.ask(s, pick(seen, "/:/scrobble", "/:/unscrobble"), {key: id, identifier: "com.plexapp.plugins.library"}))
+  end sub
+
+  ' ---------- adding: the person approves Mizly on plex.tv/link
+
+  ' Two codes for one approval: a long one for the QR code, and a short one to type.
+  function code() as object
+    a = net.all([{url: "https://plex.tv/api/v2/pins", headers: plex.headers(""), method: "POST"}, {url: "https://plex.tv/api/v2/pins?strong=true", headers: plex.headers(""), method: "POST"}])
+    if a[0].code <> 201 and a[0].code <> 200 then throw "Couldn't reach Plex."
+    out = {code: a[0].data.code, pins: [{id: a[0].data.id, code: a[0].data.code}], link: ""}
+    if text(a[1].data?.code) <> ""
+      out.pins.push({id: a[1].data.id, code: a[1].data.code})
+      out.link = "https://app.plex.tv/auth#?" + net.query({"clientID": deviceId(), code: a[1].data.code, "context[device][product]": "Mizly"})
+    end if
+    return out
+  end function
+
+  ' The servers of the person who approved it, or invalid while nobody has.
+  function approved(pin as object) as dynamic
+    questions = []
+    for each p in pin.pins
+      questions.push({url: "https://plex.tv/api/v2/pins/" + text(p.id) + "?" + net.query({code: p.code}), headers: plex.headers("")})
+    end for
+    answers = net.all(questions)
+    if answers[0].code = 404 then throw "The code ran out. Start again."
+    token = ""
+    for each a in answers
+      if text(a.data?.authToken) <> "" then token = a.data.authToken
+    end for
+    if token = "" then return invalid
+    all = net.one({url: "https://clients.plex.tv/api/v2/resources?includeHttps=1&includeRelay=1&includeIPv6=0", headers: plex.headers(token)})
+    out = []
+    for each r in all
+      if text(r.provides).inStr("server") >= 0 and text(r.accessToken) <> "" and r.connections <> invalid
+        ways = []
+        for each round in ["home", "away", "relay"]
+          for each c in r.connections
+            kind = "away"
+            if c.local = true then kind = "home"
+            if c.relay = true then kind = "relay"
+            if kind = round then ways.push(text(c.uri))
+          end for
+        end for
+        if ways.count() > 0 then out.push({type: "plex", id: r.clientIdentifier, name: text(r.name, "Plex"), url: ways[0], ways: ways, token: r.accessToken, user: ""})
+      end if
+    end for
+    return out
+  end function
+
+end namespace

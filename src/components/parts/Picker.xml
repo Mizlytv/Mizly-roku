@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="Picker" extends="Group">
+  <interface>
+    <field id="title" type="string" onChange="onTitle" />
+    <field id="options" type="stringarray" onChange="onOptions" />
+    <field id="chosen" type="integer" value="0" />
+    <field id="picked" type="integer" alwaysNotify="true" />
+    <field id="closed" type="boolean" alwaysNotify="true" />
+  </interface>
+  <children>
+    <Rectangle width="1920" height="1080" color="0x000000B3" />
+    <Poster uri="pkg:/images/box.9.png" blendColor="0x1C1C20FF" translation="[1180,0]" width="760" height="1080" />
+    <Label id="title_" translation="[1250,110]" width="600" color="0xFFFFFFFF"><Font role="font" uri="pkg:/fonts/Bold.ttf" size="44" /></Label>
+    <LabelList id="list" translation="[1250,210]" itemSize="[600,68]" numRows="11" textHorizAlign="left" color="0xFFFFFFCC" focusedColor="0x101012FF" focusBitmapUri="pkg:/images/box.9.png" vertFocusAnimationStyle="floatingFocus">
+      <Font role="font" uri="pkg:/fonts/Medium.ttf" size="28" />
+      <Font role="focusedFont" uri="pkg:/fonts/Medium.ttf" size="28" />
+    </LabelList>
+  </children>
+</component>

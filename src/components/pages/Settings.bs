@@ -1,0 +1,58 @@
+import "pkg:/source/util.bs"
+import "pkg:/source/scene.bs"
+
+sub init()
+  m.list = m.top.findNode("list")
+  m.list.observeField("itemSelected", "onPicked")
+  m.top.findNode("about").text = "Mizly " + createObject("roAppInfo").getVersion() + "  ·  mizly.org  ·  Not made by or connected to Plex, Jellyfin, Emby or Silo"
+end sub
+
+sub open()
+  fill()
+end sub
+
+sub awake()
+  fill()
+  m.list.setFocus(true)
+end sub
+
+sub fill()
+  root = createObject("roSGNode", "ContentNode")
+  for each s in m.global.servers
+    n = root.createChild("ContentNode")
+    n.title = s.name + "  ·  " + kindName(s.type)
+  end for
+  n = root.createChild("ContentNode")
+  n.title = "Add a server"
+  m.list.content = root
+end sub
+
+function kindName(kind as string) as string
+  return ucase(left(kind, 1)) + mid(kind, 2)
+end function
+
+sub onPicked()
+  m.at = m.list.itemSelected
+  if m.at = m.global.servers.count()
+    m.top.go = {page: "Add", args: {}}
+    return
+  end if
+  d = createObject("roSGNode", "StandardMessageDialog")
+  d.title = m.global.servers[m.at].name
+  d.buttons = ["Put it first", "Remove it", "Cancel"]
+  d.observeField("buttonSelected", "onChoice")
+  m.top.getScene().dialog = d
+end sub
+
+sub onChoice(e as object)
+  list = m.global.servers
+  s = list[m.at]
+  if e.getData() < 2
+    list.delete(m.at)
+    if e.getData() = 0 then list.unshift(s)
+    m.global.servers = list
+    saveServers(list)
+  end if
+  e.getRoSGNode().close = true
+  if list.count() = 0 then m.top.go = {page: "Add", args: {first: true}, root: true} else awake()
+end sub

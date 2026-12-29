@@ -1,0 +1,104 @@
+' Everything that talks to a server happens in here, away from the screen.
+import "pkg:/source/util.bs"
+import "pkg:/source/net.bs"
+import "pkg:/source/cards.bs"
+import "pkg:/source/emby.bs"
+import "pkg:/source/plex.bs"
+
+sub init()
+  m.top.functionName = "begin"
+end sub
+
+sub begin()
+  a = m.top.ask
+  out = {}
+  try
+    out = result(a)
+  catch e
+    out = {error: pick(e.number = 40, e.message, "Something went wrong.")} ' 40: thrown on purpose, so it's written for people
+    if e.number <> 40 then print "mizly: "; a.do; " "; e.message; " "; formatJson(e.backtrace)
+  end try
+  out.ask = a
+  m.top.answer = out
+end sub
+
+function result(a as object) as object
+  s = a.server
+  if s <> invalid and s.reached <> true then s = reach(s)
+  isPlex = s?.type = "plex"
+  out = {}
+  if a.do = "rows"
+    if isPlex then out.rows = plex.rows(s) else out.rows = emby.rows(s)
+    out.url = s.url
+  else if a.do = "libraries"
+    if isPlex then out.libraries = plex.libraries(s) else out.libraries = emby.libraries(s)
+  else if a.do = "items"
+    if isPlex then out.items = plex.items(s, a.library, a.kind, a.start, a.size) else out.items = emby.items(s, a.library, a.kind, a.start, a.size)
+  else if a.do = "search"
+    if isPlex then out.items = plex.search(s, a.words) else out.items = emby.search(s, a.words)
+  else if a.do = "item"
+    if isPlex then out.item = plex.item(s, a.id) else out.item = emby.item(s, a.id)
+  else if a.do = "play"
+    if isPlex then item = plex.item(s, a.id) else item = emby.item(s, a.id)
+    out.item = item
+    if isPlex then out.play = plex.play(s, item, a.audio, a.sub_, a.convert) else out.play = emby.play(s, item, a.audio, a.sub_, a.convert)
+  else if a.do = "remember"
+    if isPlex then plex.remember(s, a.item, a.play, a.state, a.at, a.paused) else emby.remember(s, a.item, a.play, a.state, a.at, a.paused)
+  else if a.do = "mark"
+    if isPlex then plex.mark(s, a.id, a.seen) else emby.mark(s, a.id, a.seen)
+  else if a.do = "near"
+    out.near = emby.near()
+  else if a.do = "find"
+    out.found = emby.find(a.address)
+    if out.found = invalid then throw "No media server answered at that address."
+    if a.quick then out.quick = emby.quick(out.found)
+  else if a.do = "signIn"
+    out.added = [emby.signIn(a.found, a.name, a.password)]
+  else if a.do = "quickDone"
+    out.added = waitFor(quickOnce, a)
+  else if a.do = "plexCode"
+    out.pin = plex.code()
+  else if a.do = "plexDone"
+    out.added = waitFor(plexOnce, a)
+    if out.added.count() = 0 then throw "This Plex account has no servers."
+  end if
+  return out
+end function
+
+function quickOnce(a as object) as dynamic
+  s = emby.quickDone(a.found, a.secret)
+  if s = invalid then return invalid
+  return [s]
+end function
+
+function plexOnce(a as object) as dynamic
+  return plex.approved(a.pin)
+end function
+
+' Asks every other second until the person approved it. The code itself runs out after a while.
+function waitFor(done as function, a as object) as object
+  while true
+    out = done(a)
+    if out <> invalid then return out
+    sleep(2000)
+  end while
+end function
+
+' The best address that answers now: at home first, then from outside.
+function reach(s as object) as object
+  asked = []
+  for each w in s.ways
+    asked.push({url: w + pick(s.type = "plex", "/identity", "/System/Info/Public")})
+  end for
+  answers = net.all(asked, 6000)
+  for n = 0 to answers.count() - 1
+    d = answers[n].data
+    id = text(d?.Id, text(d?.MediaContainer?.machineIdentifier))
+    if id = s.id
+      s.url = s.ways[n]
+      s.reached = true
+      return s
+    end if
+  end for
+  throw "Couldn't reach " + s.name + "."
+end function

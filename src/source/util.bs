@@ -1,0 +1,153 @@
+' Small things that everything uses.
+
+' What a server says, as text. "" or the other one when it says nothing.
+function text(v as dynamic, other = "" as string) as string
+  if v = invalid then return other
+  t = type(v)
+  if t = "roAssociativeArray" or t = "roArray" then return other
+  out = v.toStr()
+  if out = "" then return other
+  return out
+end function
+
+function number(v as dynamic) as double
+  if v = invalid then return 0
+  t = type(v)
+  if t = "roString" or t = "String" then return val(v)
+  return v
+end function
+
+function pick(yes as boolean, a as dynamic, b as dynamic) as dynamic
+  if yes then return a
+  return b
+end function
+
+' Between 0 and one less than the number of things.
+function within(n as integer, count as integer) as integer
+  if n >= count then n = count - 1
+  if n < 0 then n = 0
+  return n
+end function
+
+' This Roku's own made-up number, so servers can tell it from other players.
+function deviceId() as string
+  section = createObject("roRegistrySection", "mizly")
+  if not section.exists("device")
+    section.write("device", "roku-" + createObject("roDeviceInfo").getRandomUUID())
+    section.flush()
+  end if
+  return section.read("device")
+end function
+
+function savedServers() as object
+  section = createObject("roRegistrySection", "mizly")
+  if not section.exists("servers") then return []
+  list = parseJson(section.read("servers"))
+  if list = invalid then return []
+  return list
+end function
+
+sub saveServers(list as object)
+  section = createObject("roRegistrySection", "mizly")
+  section.write("servers", formatJson(list))
+  section.flush()
+end sub
+
+' Turns what someone typed into what to try, secure first.
+function addressesOf(typed as string) as object
+  at = typed.trim()
+  lower = lcase(at)
+  tries = [at]
+  if at.inStr("://") < 0
+    tries = ["https://" + at, "http://" + at]
+  else if left(lower, 7) <> "http://" and left(lower, 8) <> "https://"
+    return []
+  end if
+  out = []
+  for each t in tries
+    web = lcase(t).inStr("/web/") ' people often copy the address of the page they were on
+    if web < 0 and right(lcase(t), 4) = "/web" then web = len(t) - 4
+    if web >= 0 then t = left(t, web)
+    while right(t, 1) = "/"
+      t = left(t, len(t) - 1)
+    end while
+    if len(t) > 8 then out.push(t)
+  end for
+  return out
+end function
+
+' What this Roku and the TV behind it can play.
+function canPlay() as object
+  d = createObject("roDeviceInfo")
+  shows = d.getDisplayProperties()
+  return {
+    hevc: d.canDecodeVideo({Codec: "hevc"}).Result = true
+    hevc10: d.canDecodeVideo({Codec: "hevc", Profile: "main 10"}).Result = true
+    vp9: d.canDecodeVideo({Codec: "vp9"}).Result = true
+    av1: d.canDecodeVideo({Codec: "av1"}).Result = true
+    dolby: shows.DolbyVision = true
+    ac3: d.canDecodeAudio({Codec: "ac3", ChCnt: 6}).Result = true or d.canDecodeAudio({Codec: "ac3", ChCnt: 6, PassThru: 1}).Result = true
+    eac3: d.canDecodeAudio({Codec: "eac3", ChCnt: 6}).Result = true or d.canDecodeAudio({Codec: "eac3", ChCnt: 6, PassThru: 1}).Result = true
+    dts: d.canDecodeAudio({Codec: "dts", ChCnt: 6, PassThru: 1}).Result = true
+  }
+end function
+
+function formatOf(container as dynamic) as string
+  c = lcase(text(container))
+  if c.inStr("mkv") >= 0 or c.inStr("matroska") >= 0 then return "mkv"
+  return "mp4"
+end function
+
+' Counting from 1. 0 when it isn't there.
+function placeOf(tracks as object, id as string) as integer
+  for n = 0 to tracks.count() - 1
+    if tracks[n].id = id then return n + 1
+  end for
+  return 0
+end function
+
+' "4K HEVC HDR10"
+function fileWords(width as dynamic, codec as dynamic, range as dynamic) as string
+  size = ""
+  w = number(width)
+  if w > 2600
+    size = "4K"
+  else if w > 1800
+    size = "1080p"
+  else if w > 1200
+    size = "720p"
+  else if w > 0
+    size = "SD"
+  end if
+  parts = []
+  for each p in [size, ucase(text(codec)), pick(ucase(text(range)) = "SDR", "", text(range))]
+    if p <> "" then parts.push(p)
+  end for
+  return parts.join(" ")
+end function
+
+' Puts episodes, in the server's order, under their seasons.
+function seasonsOf(items as object, raw as dynamic, field as string) as object
+  out = []
+  by = {}
+  for n = 0 to items.count() - 1
+    s = raw[n][field]
+    name = "Episodes"
+    if s <> invalid then name = pick(s = 0, "Specials", "Season " + s.toStr())
+    if by[name] = invalid
+      by[name] = {title: name, wide: true, episodes: true, items: []}
+      out.push(by[name])
+    end if
+    by[name].items.push(items[n])
+  end for
+  if out.count() > 1 and out[0].title = "Specials" then out.push(out.shift())
+  return out
+end function
+
+' "1 h 52 min"
+function duration(seconds as dynamic) as string
+  m = cint(number(seconds) / 60)
+  if m < 60 then return m.toStr() + " min"
+  if m mod 60 = 0 then return (m \ 60).toStr() + " h"
+  return (m \ 60).toStr() + " h " + (m mod 60).toStr() + " min"
+end function

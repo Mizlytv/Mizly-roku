@@ -1,0 +1,139 @@
+' Plays a film with the Roku's own player and its own controls, and tells the server where it is.
+import "pkg:/source/util.bs"
+import "pkg:/source/scene.bs"
+
+sub init()
+  m.video = m.top.findNode("video")
+  m.video.notificationInterval = 10
+  m.video.observeField("state", "onState")
+  m.video.observeField("position", "onPosition")
+  m.video.observeField("availableSubtitleTracks", "onInside")
+  m.video.observeField("availableAudioTracks", "onSounds")
+  m.told = []
+  m.convert = false
+end sub
+
+sub open()
+  a = m.top.args
+  m.after = a.after
+  begin(a.id, a.audio, a.sub_, a.start)
+end sub
+
+sub awake()
+  m.video.setFocus(true)
+end sub
+
+' "start" is in seconds, or -1 for where they stopped.
+sub begin(id as string, audio as string, sub_ as string, start as double)
+  m.now = {id: id, audio: audio, sub_: sub_, start: start}
+  m.play = invalid
+  m.started = false
+  m.at = 0
+  m.work = work({do: "play", server: serverOf(m.top.args.server), id: id, audio: audio, sub_: sub_, convert: m.convert}, "onPlay")
+end sub
+
+sub onPlay(e as object)
+  a = e.getData()
+  if a.error <> invalid
+    stopped(a.error)
+    return
+  end if
+  m.play = a.play
+  m.item = a.item
+  if m.now.start < 0 then m.now.start = a.item.resume
+  c = createObject("roSGNode", "ContentNode")
+  c.url = m.play.url
+  c.streamFormat = m.play.format
+  c.title = pick(m.item.kind = "episode", m.item.title + "  ·  " + m.item.code + "  " + m.item.sub, m.item.title)
+  c.playStart = int(m.now.start)
+  c.length = int(m.item.length)
+  if m.play.subs.count() > 0 then c.subtitleTracks = m.play.subs
+  c.HttpCertificatesFile = "common:/certs/ca-bundle.crt"
+  m.video.content = c
+  if m.play.subs.count() > 0 then m.video.subtitleTrack = m.play.subs[0].TrackName
+  if m.now.sub_ <> "" then m.video.globalCaptionMode = "On" else m.video.globalCaptionMode = "Off"
+  m.video.control = "play"
+  m.video.setFocus(true)
+end sub
+
+' Subtitles inside the file, by their place in it.
+sub onInside()
+  n = m.play?.inside
+  if n <> invalid and n > 0 and n <= m.video.availableSubtitleTracks.count() then m.video.subtitleTrack = m.video.availableSubtitleTracks[n - 1].TrackName
+end sub
+
+sub onSounds()
+  if m.play = invalid then return
+  n = m.play.audioTrack
+  if n > 0 and n <= m.video.availableAudioTracks.count() then m.video.audioTrack = m.video.availableAudioTracks[n - 1].Track
+end sub
+
+sub onState()
+  s = m.video.state
+  if m.play = invalid then return
+  if s = "playing"
+    if m.started
+      report("progress", false)
+    else
+      m.started = true
+      report("start", false)
+    end if
+  else if s = "paused"
+    report("progress", true)
+  else if s = "finished"
+    m.at = number(m.video.duration)
+    ended()
+    m.convert = false
+    if m.after.count() > 0
+      after = m.after
+      id = after.shift()
+      m.after = after
+      begin(id, "", "", 0)
+    else
+      m.top.go = {back: true}
+    end if
+  else if s = "error"
+    if not m.convert ' it said it could play this, but it can't: the server converts it
+      m.convert = true
+      begin(m.now.id, m.now.audio, m.now.sub_, pick(m.at > 0, m.at, m.now.start))
+    else
+      stopped(text(m.video.errorMsg, "This film doesn't play."))
+    end if
+  end if
+end sub
+
+sub onPosition()
+  far = abs(m.video.position - m.at)
+  m.at = m.video.position
+  if m.started and far >= 5 then report("progress", m.video.state = "paused")
+end sub
+
+sub report(state as string, paused as boolean)
+  m.told.push(work({do: "remember", server: serverOf(m.top.args.server), item: m.item, play: m.play, state: state, at: m.at, paused: paused}, "onReported"))
+end sub
+
+sub onReported()
+  if m.told.count() > 4 then m.told.shift()
+end sub
+
+sub ended()
+  if m.started then report("stop", false)
+  m.started = false
+end sub
+
+sub stopped(why as string)
+  ended()
+  m.top.go = {back: true}
+  tell("This can't be played", why)
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+  if press and key = "back"
+    m.at = pick(number(m.video.position) > 0, m.video.position, m.at)
+    ended()
+    m.video.control = "stop"
+    m.top.go = {back: true}
+    return true
+  end if
+  return false
+end function

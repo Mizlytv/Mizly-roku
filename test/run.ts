@@ -1,0 +1,74 @@
+// Walks through the built app like somebody on the couch: node test/run.ts
+import assert from "node:assert/strict"
+import {copy, player, press, shot, sleep, start, stop, type, until, said} from "./roku.ts"
+import {approval, heard, jellyfin, LONG, plex, plexTv, quick} from "./den.ts"
+
+jellyfin("Den", "aaa", 9001, [6, 0, 9, 7, 3, 8, 11, 1], [[0, .42], [6, .7], [9, .2]])
+jellyfin("Attic", "bbb", 9002, [2, 0, 10, 5, 4, 8], [[2, .3], [10, .8]])
+plex("Cinema", "ccc", 9003, [4, 7, 5])
+plexTv(9000, [{id: "ccc", name: "Cinema", port: 9003}])
+const last = (part: string, server?: string) => heard.findLast(h => h.path.includes(part) && (!server || h.server === server))
+const count = (part: string, server?: string) => heard.filter(h => h.path.includes(part) && (!server || h.server === server)).length
+const step = (words: string) => console.log("ok  " + words)
+
+start(copy("out/app", "out/test", "http://127.0.0.1:9000")).then(why => { console.log("the app closed:", why); process.exit(1) })
+await sleep(6000)
+await press("ok"); await until("two codes from plex.tv", () => count("/pins/2")); await sleep(1000); shot("1-plex")
+approval.done = true
+await until("Plex on the home page", () => count("/hubs/promoted")); await sleep(2500); shot("2-home-plex")
+assert.equal(last("/pins/2")!.query.get("code"), LONG); step("Plex with a code")
+
+const add = async (port: number, ups: number) => {
+  await press("left", ...Array(3).fill("down"), "ok"); await sleep(1500)
+  await press(...Array(ups).fill("down"), "ok"); await sleep(1500)
+  await press("down", "ok"); await sleep(4000)
+  await type("127.0.0.1:" + port); await press("down", "down", "down", "down", "ok")
+}
+await add(9001, 1); await until("a code from Jellyfin", () => count("/QuickConnect/Connect", "Den")); await sleep(500); shot("3-quick")
+quick.done = true; await until("Den's rows", () => count("/UserItems/Resume", "Den")); step("Jellyfin with Quick Connect")
+
+quick.done = false; await add(9002, 2); await until("the second code", () => count("/QuickConnect/Connect", "Attic"))
+await press("ok"); await sleep(3500); await type("sam"); shot("4-name"); await press("down", "down", "down", "down", "ok"); await sleep(3500)
+await type("nw"); await press("down", "down", "down", "down", "ok")
+await until("a wrong password", () => count("AuthenticateByName", "Attic")); await sleep(3500); shot("5-wrong")
+await press("down", "down", "down", "down", "ok"); await sleep(3500)
+await type("pw"); await press("down", "down", "down", "down", "ok")
+await until("Attic's rows", () => count("/UserItems/Resume", "Attic")); await sleep(4000); shot("6-home")
+step("Jellyfin with a password")
+
+await press("down"); await sleep(2500); shot("7-home-down")
+await press("left", "down", "ok"); await sleep(4000); shot("8-libraries")
+await press("left", "down", "ok"); await sleep(2000); await type("lantern")
+await until("a search on every server", () => count("SearchTerm") || heard.some(h => h.query.get("SearchTerm") === "lantern") && heard.some(h => h.query.get("query") === "lantern"))
+await sleep(3000); shot("9-search")
+await press(...Array(6).fill("right"), "ok"); await until("the episodes", () => count("/Shows/show/Episodes")); await sleep(3000); shot("10-show"); step("home, libraries, search")
+
+// Season 1 is watched up to the second episode, so the button plays the third.
+await press("ok"); await until("an episode for the player", () => player.film && player.asked()?.includes("play")); shot("11-player")
+assert.match(player.film.url, /9001\/Videos\/e1x3\/stream\?.*static=true/)
+const told = async (what: string, path: string, more: (b: any) => boolean = () => true) => until(what, () => heard.some(h => h.path === path && more(h.body)))
+player.says("playing", 0, 2400); await told("the start of episode 3", "/Sessions/Playing", b => b.ItemId === "e1x3")
+player.says("playing", 600, 2400); await told("ten minutes in", "/Sessions/Playing/Progress", b => b.PositionTicks === 6e9 && !b.IsPaused); step("plays, and says how far")
+player.says("paused", 610, 2400); await told("a pause", "/Sessions/Playing/Progress", b => b.IsPaused)
+player.film = undefined; player.says("finished", 2400, 2400); await told("the end", "/Sessions/Playing/Stopped", b => b.ItemId === "e1x3" && b.PositionTicks === 24e9)
+await until("the next episode by itself", () => player.film?.url.includes("e1x4")); step("next episode")
+player.film = undefined; player.says("failed"); await until("a converted one, because this doesn't play", () => player.film?.url.includes("master.m3u8")); step("lets the server convert what doesn't play")
+player.says("playing", 30, 2400); await sleep(1500); await press("back"); await told("a stop", "/Sessions/Playing/Stopped", b => b.ItemId === "e1x4" && b.PlaySessionId === "ps2")
+await sleep(2500); shot("12-back")
+
+await press("up", "right", "ok"); await until("watched on the server", () => heard.some(h => h.path === "/UserPlayedItems/show" && h.method === "POST")); step("marks as watched")
+
+// A film that's on Plex and both Jellyfins, and starts where they stopped.
+await press("back", "left", "left", "left", "left", "left", "left", "left", "left", "up", "up", "ok"); await sleep(5000); shot("13-home")
+player.film = undefined; await press("ok"); await sleep(3000); shot("14-title"); await press("ok")
+await until("Copper Sky from Plex", () => player.film?.url.includes("9003/library/parts/31/file.mkv")); assert.equal(last("/decision")!.query.get("directPlay"), "1")
+player.says("playing", 1805); await until("Plex to know", () => heard.some(h => h.path === "/:/timeline" && h.query.get("state") === "playing" && h.query.get("ratingKey") === "704")); step("Plex plays the file itself")
+await press("back"); await until("Plex to know it stopped", () => heard.some(h => h.path === "/:/timeline" && h.query.get("state") === "stopped")); await sleep(2000)
+await press(...Array(3).fill("right"), "ok"); await sleep(1500); shot("15-subtitles")
+player.film = undefined; await press("down", "down", "ok"); await sleep(500); await press("left", "left", "left", "ok")
+await until("picture subtitles burned in", () => player.film?.url.includes("subtitles=burn")); step("subtitles")
+await press("back"); await sleep(1500); await press("back"); await sleep(1500)
+
+const wrong = said.filter(s => /^(error|print)/.test(s) || /Runtime/.test(s))
+assert.deepEqual(wrong, [], "the app complained")
+console.log("everything works"); process.exit()

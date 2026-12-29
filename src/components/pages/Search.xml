@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="Search" extends="Group">
+  <interface>
+    <field id="args" type="assocarray" onChange="open" />
+    <field id="go" type="assocarray" alwaysNotify="true" />
+    <function name="awake" />
+  </interface>
+  <children>
+    <DynamicMiniKeyboard id="keys" translation="[176,110]" />
+    <MarkupGrid id="grid" itemComponentName="Card" translation="[830,110]" itemSize="[210,391]" itemSpacing="[37,32]" numColumns="4" numRows="3" drawFocusFeedback="false" vertFocusAnimationStyle="fixedFocus" />
+    <Label id="note" translation="[830,140]" width="1000" wrap="true" color="0xFFFFFF99"><Font role="font" uri="pkg:/fonts/Medium.ttf" size="30" /></Label>
+  </children>
+</component>

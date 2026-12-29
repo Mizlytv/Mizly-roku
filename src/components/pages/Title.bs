@@ -1,0 +1,240 @@
+' One movie, show or episode.
+import "pkg:/source/util.bs"
+import "pkg:/source/scene.bs"
+
+sub init()
+  for each id in ["art", "over", "title", "line", "words", "buttons", "shelves"]
+    m[id] = m.top.findNode(id)
+  end for
+  m.buttons.observeField("picked", "onButton")
+  m.shelves.observeField("picked", "onEpisode")
+  m.audio = ""
+  m.sub_ = ""
+end sub
+
+sub open()
+  m.card = m.top.args.card
+  m.copies = [m.card]
+  if m.card.also <> invalid then m.copies.append(m.card.also)
+  m.copy = 0
+  m.fresh = true
+  if m.card.title <> invalid then paint(m.card)
+end sub
+
+sub awake()
+  if not m.shelves.isInFocusChain() then m.buttons.setFocus(true)
+  load()
+end sub
+
+sub load()
+  c = m.copies[m.copy]
+  m.work = work({do: "item", server: serverOf(c.server), id: c.id}, "onItem")
+end sub
+
+sub onItem(e as object)
+  a = e.getData()
+  if a.error <> invalid
+    if m.item = invalid and m.copy + 1 < m.copies.count() ' the same title on another server
+      m.copy++
+      load()
+    else if m.item = invalid
+      say(m.words, a.error)
+    end if
+    return
+  end if
+  m.item = a.item
+  paint(m.item)
+  actions()
+  if m.item.kind = "show" then seasons()
+  if m.fresh and m.top.args.play = true then play(m.item.resume)
+  m.fresh = false
+end sub
+
+sub paint(c as object)
+  say(m.title, pick(c.kind = "episode", c.sub, c.title))
+  say(m.over, pick(c.kind = "episode", c.title + "  ·  " + c.code, ""))
+  parts = []
+  for each p in [text(c.year, pick(c.kind = "episode", "", c.sub)), text(c.rated), pick(number(c.length) > 0, duration(c.length), ""), text(c.file), text(c.serverName)]
+    if p <> "" then parts.push(p)
+  end for
+  say(m.line, parts.join("  ·  "))
+  say(m.words, c.overview)
+  low = 156 + m.title.boundingRect().height
+  m.line.translation = [96, low]
+  m.words.translation = [96, low + 48]
+  if m.art.uri <> c.art then m.art.uri = c.art
+end sub
+
+sub actions()
+  i = m.item
+  m.does = []
+  names = []
+  if i.kind = "show"
+    n = nextOne()
+    if n <> invalid
+      names.push(pick(n.card.percent > 0, "Resume ", "Play ") + n.card.code)
+      m.does.push("next")
+    end if
+  else
+    if i.resume > 30 and i.length > 0
+      names.push("Resume  ·  " + duration(i.length - i.resume) + " left")
+      m.does.push("resume")
+      names.push("Start over")
+      m.does.push("play")
+    else
+      names.push("Play")
+      m.does.push("play")
+    end if
+  end if
+  names.push(pick(i.seen, "Mark as unwatched", "Mark as watched"))
+  m.does.push("seen")
+  if i.audio.count() > 1
+    names.push("Audio")
+    m.does.push("audio")
+  end if
+  if i.subs.count() > 0
+    names.push("Subtitles")
+    m.does.push("subs")
+  end if
+  if m.copies.count() > 1
+    names.push("Server")
+    m.does.push("server")
+  end if
+  m.buttons.items = names
+end sub
+
+sub seasons()
+  m.shelves.shelves = m.item.seasons
+  n = nextOne()
+  if n <> invalid and m.fresh then m.shelves.jumpToRowItem = [n.row, n.place]
+end sub
+
+' The first episode that isn't watched, after the last one that is.
+function nextOne() as dynamic
+  first = invalid
+  out = invalid
+  for r = 0 to m.item.seasons.count() - 1
+    list = m.item.seasons[r].items
+    for p = 0 to list.count() - 1
+      here = {row: r, place: p, card: list[p]}
+      if first = invalid then first = here
+      if list[p].seen
+        out = invalid
+      else if out = invalid
+        out = here
+      end if
+      if list[p].percent > 0 and not list[p].seen then return here
+    end for
+  end for
+  if out <> invalid then return out
+  return first
+end function
+
+sub onButton()
+  what = m.does[m.buttons.picked]
+  if what = "resume"
+    play(m.item.resume)
+  else if what = "play"
+    play(0)
+  else if what = "next"
+    n = nextOne()
+    playEpisode(n.row, n.place)
+  else if what = "seen"
+    c = m.copies[m.copy]
+    m.marking = work({do: "mark", server: serverOf(c.server), id: c.id, seen: not m.item.seen}, "onMarked")
+  else if what = "audio"
+    choose("Audio", labels(m.item.audio, ""), placeOf(m.item.audio, m.audio) - 1)
+  else if what = "subs"
+    choose("Subtitles", labels(m.item.subs, "Off"), placeOf(m.item.subs, m.sub_))
+  else if what = "server"
+    names = []
+    for each c in m.copies
+      names.push(c.serverName)
+    end for
+    choose("Server", names, m.copy)
+  end if
+end sub
+
+function labels(tracks as object, first as string) as object
+  out = []
+  if first <> "" then out.push(first)
+  for each t in tracks
+    out.push(t.label)
+  end for
+  return out
+end function
+
+sub onMarked(e as object)
+  if e.getData().error <> invalid then tell("That didn't work", e.getData().error)
+  load()
+end sub
+
+sub choose(title as string, options as object, chosen as integer)
+  p = m.top.createChild("Picker")
+  p.title = title
+  p.chosen = chosen
+  p.options = options
+  p.observeField("picked", "onChosen")
+  p.observeField("closed", "onChosen")
+  m.picker = p
+  p.setFocus(true)
+end sub
+
+sub onChosen(e as object)
+  if e.getField() = "picked"
+    n = e.getData()
+    if m.picker.title = "Audio" then m.audio = m.item.audio[n].id
+    if m.picker.title = "Subtitles" then m.sub_ = pick(n = 0, "", idAt(m.item.subs, n - 1))
+    if m.picker.title = "Server" and n <> m.copy
+      m.copy = n
+      m.audio = ""
+      m.sub_ = ""
+      load()
+    end if
+  end if
+  m.top.removeChild(m.picker)
+  m.picker = invalid
+  m.buttons.setFocus(true)
+end sub
+
+function idAt(tracks as object, n as integer) as string
+  if n < 0 or n >= tracks.count() then return ""
+  return tracks[n].id
+end function
+
+sub play(start as double)
+  c = m.copies[m.copy]
+  m.top.go = {page: "Player", args: {server: c.server, id: c.id, audio: m.audio, sub_: m.sub_, start: start, after: []}}
+end sub
+
+sub onEpisode()
+  playEpisode(m.shelves.picked.row, m.shelves.picked.place)
+end sub
+
+' The ones after it follow by themselves.
+sub playEpisode(row as integer, place as integer)
+  after = []
+  for r = row to m.item.seasons.count() - 1
+    list = m.item.seasons[r].items
+    from = 0
+    if r = row then from = place + 1
+    for p = from to list.count() - 1
+      after.push(list[p].id)
+    end for
+  end for
+  c = m.item.seasons[row].items[place]
+  m.top.go = {page: "Player", args: {server: c.server, id: c.id, audio: "", sub_: "", start: -1, after: after}}
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+  if not press then return false
+  if key = "down" and m.buttons.isInFocusChain() and m.item?.kind = "show"
+    m.shelves.setFocus(true)
+    return true
+  end if
+  if key = "up" and m.shelves.isInFocusChain()
+    m.buttons.setFocus(true)
+    return true
+  end if
+  return key <> "back"
+end function

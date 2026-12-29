@@ -1,0 +1,87 @@
+' Continue Watching and what is new, from all servers together.
+import "pkg:/source/util.bs"
+import "pkg:/source/scene.bs"
+import "pkg:/source/cards.bs"
+
+sub init()
+  for each id in ["art", "title", "line", "words", "shelves", "note"]
+    m[id] = m.top.findNode(id)
+  end for
+  m.shelves.observeField("focused", "onFocused")
+  m.shelves.observeField("picked", "onPicked")
+end sub
+
+sub open()
+  m.rows = {}
+  m.errors = []
+  m.note.text = "Loading…"
+end sub
+
+' Also after coming back from a film, because places have changed.
+sub awake()
+  m.errors = []
+  m.left = m.global.servers.count()
+  m.work = []
+  for each s in m.global.servers
+    m.work.push(work({do: "rows", server: s}, "onRows"))
+  end for
+  m.shelves.setFocus(true)
+end sub
+
+sub onRows(e as object)
+  a = e.getData()
+  m.left--
+  s = a.ask.server
+  if a.error <> invalid
+    m.errors.push(s.name + ": " + a.error)
+  else
+    m.rows[s.id] = a.rows
+    keep(s.id, a.url)
+  end if
+  all = []
+  for each s in m.global.servers
+    if m.rows[s.id] <> invalid then all.append(m.rows[s.id])
+  end for
+  shelves = cards.oneRowEach(all, orderOf())
+  if shelves.count() > 0 then m.shelves.shelves = shelves
+  m.note.text = ""
+  if shelves.count() = 0
+    if m.left > 0
+      m.note.text = "Loading…"
+    else if m.errors.count() > 0
+      m.note.text = m.errors.join(chr(10))
+    else
+      m.note.text = "Your servers have no movies or shows yet."
+    end if
+  end if
+  if m.left = 0 then m.top.getScene().signalBeacon("AppLaunchComplete")
+end sub
+
+' The address that answered, so the other pages don't have to look for it again.
+sub keep(id as string, url as string)
+  list = m.global.servers
+  for each s in list
+    if s.id = id
+      s.url = url
+      s.reached = true
+    end if
+  end for
+  m.global.servers = list
+end sub
+
+sub onFocused()
+  c = m.shelves.focused
+  say(m.title, c.title)
+  line = c.sub
+  if c.code <> "" then line = c.code + "  " + c.sub
+  say(m.line, line)
+  say(m.words, c.overview)
+  low = m.title.boundingRect().height
+  m.line.translation = [176, 166 + low]
+  m.words.translation = [176, 212 + low]
+  m.art.uri = c.art
+end sub
+
+sub onPicked()
+  m.top.go = {page: "Title", args: {card: m.shelves.picked.card}}
+end sub
