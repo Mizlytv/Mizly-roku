@@ -70,7 +70,7 @@ end sub
 
 sub onItems(e as object)
   a = e.getData()
-  if a.ask.library <> m.library.id or a.ask.server.id <> m.library.server then return ' another one was opened meanwhile
+  if a.ask.library <> m.library.id or a.ask.server.id <> m.library.server or a.ask.start <> m.cards.count() then return ' another one was opened meanwhile, or this one twice
   m.busy = false
   m.note.text = text(a.error)
   if a.items = invalid then return

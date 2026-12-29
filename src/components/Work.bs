@@ -90,11 +90,9 @@ function reach(s as object) as object
   for each w in s.ways
     asked.push({url: w + pick(s.type = "plex", "/identity", "/System/Info/Public")})
   end for
-  answers = net.all(asked, 6000)
+  answers = net.all(asked, 6000, s.id)
   for n = 0 to answers.count() - 1
-    d = answers[n].data
-    id = text(d?.Id, text(d?.MediaContainer?.machineIdentifier))
-    if id = s.id
+    if net.idOf(answers[n].data) = s.id
       s.url = s.ways[n]
       s.reached = true
       return s

@@ -1,11 +1,13 @@
 // Walks through the built app like somebody on the couch: node test/run.ts
 import assert from "node:assert/strict"
+import {createServer} from "node:http"
 import {copy, player, press, shot, sleep, start, stop, type, until, said} from "./roku.ts"
 import {approval, heard, jellyfin, LONG, plex, plexTv, quick} from "./den.ts"
 
 jellyfin("Den", "aaa", 9001, [6, 0, 9, 7, 3, 8, 11, 1], [[0, .42], [6, .7], [9, .2]])
 jellyfin("Attic", "bbb", 9002, [2, 0, 10, 5, 4, 8], [[2, .3], [10, .8]])
 plex("Cinema", "ccc", 9003, [4, 7, 5])
+createServer(() => {}).listen(9009)
 plexTv(9000, [{id: "ccc", name: "Cinema", port: 9003}])
 const last = (part: string, server?: string) => heard.findLast(h => h.path.includes(part) && (!server || h.server === server))
 const count = (part: string, server?: string) => heard.filter(h => h.path.includes(part) && (!server || h.server === server)).length
@@ -14,8 +16,9 @@ const step = (words: string) => console.log("ok  " + words)
 start(copy("out/app", "out/test", "http://127.0.0.1:9000")).then(why => { console.log("the app closed:", why); process.exit(1) })
 await sleep(6000)
 await press("ok"); await until("two codes from plex.tv", () => count("/pins/2")); await sleep(1000); shot("1-plex")
-approval.done = true
-await until("Plex on the home page", () => count("/hubs/promoted")); await sleep(2500); shot("2-home-plex")
+approval.done = true; const asked = Date.now()
+await until("Plex on the home page", () => count("/hubs/promoted")); const waited = Date.now() - asked; console.log("    home after", waited, "ms"); assert.ok(waited < 5500, "waits for an address that never answers")
+ await sleep(2500); shot("2-home-plex")
 assert.equal(last("/pins/2")!.query.get("code"), LONG); step("Plex with a code")
 
 const add = async (port: number, ups: number) => {

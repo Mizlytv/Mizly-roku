@@ -95,7 +95,9 @@ sub onState()
   else if s = "error"
     if not m.convert ' it said it could play this, but it can't: the server converts it
       m.convert = true
-      begin(m.now.id, m.now.audio, m.now.sub_, pick(m.at > 0, m.at, m.now.start))
+      at = pick(m.at > 0, m.at, m.now.start)
+      ended() ' the server shouldn't think that both are playing
+      begin(m.now.id, m.now.audio, m.now.sub_, at)
     else
       stopped(text(m.video.errorMsg, "This film doesn't play."))
     end if

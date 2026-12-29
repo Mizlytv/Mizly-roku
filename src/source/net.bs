@@ -2,7 +2,8 @@
 namespace net
 
   ' Asks everything at once. Each answer is {code, data} in the place of its question; code is 0 or less when nothing answered.
-  function all(asked as object, wait_ = 20000 as integer) as object
+  ' With the id of a server, it's only looking for that one: a moment after it answers somewhere, or at once at its first address, it's enough.
+  function all(asked as object, wait_ = 20000 as integer, id = "" as string) as object
     port = createObject("roMessagePort")
     going = {}
     answers = []
@@ -35,17 +36,27 @@ namespace net
       if left <= 0 then exit while
       msg = wait(left, port)
       if type(msg) = "roUrlEvent"
-        id = msg.getSourceIdentity().toStr()
-        if going[id] <> invalid
-          answers[going[id].at] = {code: msg.getResponseCode(), data: net.read(msg.getString())}
-          going.delete(id)
+        key = msg.getSourceIdentity().toStr()
+        if going[key] <> invalid
+          n = going[key].at
+          answers[n] = {code: msg.getResponseCode(), data: net.read(msg.getString())}
+          going.delete(key)
+          if id <> "" and net.idOf(answers[n].data) = id
+            if n = 0 then exit while
+            if wait_ > clock.totalMilliseconds() + 700 then wait_ = clock.totalMilliseconds() + 700
+          end if
         end if
       end if
     end while
-    for each id in going
-      going[id].transfer.asyncCancel()
+    for each key in going
+      going[key].transfer.asyncCancel()
     end for
     return answers
+  end function
+
+  ' What a media server calls itself.
+  function idOf(data as dynamic) as string
+    return text(data?.Id, text(data?.MediaContainer?.machineIdentifier))
   end function
 
   ' One question. Throws when it doesn't work, unless it may fail.

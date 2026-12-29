@@ -87,6 +87,7 @@ export const plexTv = (port: number, servers: {id: string, name: string, port: n
   if (p === "/api/v2/pins/1") return {id: 1, code: "K7QX", authToken: null}
   if (p === "/api/v2/pins/2") return {id: 2, code: LONG, authToken: approval.done && q.get("code") === LONG ? "account" : null}
   if (p === "/api/v2/resources") return servers.map(s => ({name: s.name, clientIdentifier: s.id, provides: "server", accessToken: "ptok", connections: [
+    {uri: "http://127.0.0.1:9009", local: true, relay: false},   // like an address inside Docker: nobody ever answers
     {uri: "http://127.0.0.1:1", local: false, relay: true}, {uri: `http://127.0.0.1:${s.port}`, local: true, relay: false}]}))
   return 404
 })

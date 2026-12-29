@@ -46,7 +46,9 @@ sub onItem(e as object)
   paint(m.item)
   actions()
   if m.item.kind = "show" then seasons()
-  if m.fresh and m.top.args.play = true then play(m.item.resume)
+  if m.fresh and m.top.args.play = true
+    if m.item.kind <> "show" then play(m.item.resume) else if m.does[0] = "next" then playNext()
+  end if
   m.fresh = false
 end sub
 
@@ -137,8 +139,7 @@ sub onButton()
   else if what = "play"
     play(0)
   else if what = "next"
-    n = nextOne()
-    playEpisode(n.row, n.place)
+    playNext()
   else if what = "seen"
     c = m.copies[m.copy]
     m.marking = work({do: "mark", server: serverOf(c.server), id: c.id, seen: not m.item.seen}, "onMarked")
@@ -205,6 +206,11 @@ end function
 sub play(start as double)
   c = m.copies[m.copy]
   m.top.go = {page: "Player", args: {server: c.server, id: c.id, audio: m.audio, sub_: m.sub_, start: start, after: []}}
+end sub
+
+sub playNext()
+  n = nextOne()
+  playEpisode(n.row, n.place)
 end sub
 
 sub onEpisode()
