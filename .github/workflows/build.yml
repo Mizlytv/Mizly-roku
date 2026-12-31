@@ -2,7 +2,7 @@ name: Build
 on:
   push: {branches: [main]}
   workflow_dispatch:
-permissions: {contents: write}
+permissions: {contents: read}
 concurrency: build
 jobs:
   build:
@@ -17,8 +17,20 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: pictures, path: test/pictures, retention-days: 7}
+      - uses: actions/upload-artifact@v4
+        with: {name: app, path: out/Mizly-roku.zip, if-no-files-found: error}
+  # On a machine of its own, because it may write here: nothing that others wrote runs on it.
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {name: app, path: out}
       - name: Publish a new version
-        env: {GH_TOKEN: "${{ github.token }}"}
+        env: {GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}"}
         run: |
           v="v$(sed -n 's/^major_version=//p' src/manifest).$(sed -n 's/^minor_version=//p' src/manifest).$(sed -n 's/^build_version=//p' src/manifest)"
           gh release view "$v" >/dev/null 2>&1 || gh release create "$v" out/Mizly-roku.zip --target "$GITHUB_SHA" --title "Mizly for Roku $v" --notes "How to install it is in the README."
