@@ -233,6 +233,7 @@ namespace emby
     for n = 0 to tries.count() - 1
       a = answers[n].data
       if a <> invalid and text(a.Id) <> "" and text(a.Version) <> ""
+        if n = 1 and not atHome(address) then throw "This server only answers without https, so others could read your password on the way. If that's fine, type http:// in front of the address."
         ways = [tries[n]]
         home = text(a.LocalAddress)
         if left(home, 4) = "http" and home <> tries[n] then ways.unshift(home)
