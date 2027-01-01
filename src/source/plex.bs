@@ -107,9 +107,23 @@ namespace plex
     return out
   end function
 
-  function items(s as object, library as string, kind as string, start as integer, size as integer) as object
-    a = net.one(plex.ask(s, "/library/sections/" + library + "/all", {type: pick(kind = "movie", 1, 2), sort: "titleSort", "includeGuids": 1, "X-Plex-Container-Start": start, "X-Plex-Container-Size": size}))
+  function items(s as object, library as string, kind as string, start as integer, size as integer, look as object) as object
+    by = {added: "addedAt:desc", released: "originallyAvailableAt:desc", rating: "audienceRating:desc"}[look.sort]
+    q = {type: pick(kind = "movie", 1, 2), sort: text(by, "titleSort"), "includeGuids": 1, "X-Plex-Container-Start": start, "X-Plex-Container-Size": size}
+    if look.genre <> "" then q.genre = look.genre
+    if look.unseen then q[pick(kind = "movie", "unwatched", "unwatchedLeaves")] = 1
+    a = net.one(plex.ask(s, "/library/sections/" + library + "/all", q))
     return plex.list(s, a?.MediaContainer?.Metadata)
+  end function
+
+  function genres(s as object, library as string, kind as string) as object
+    out = []
+    a = net.one(plex.ask(s, "/library/sections/" + library + "/genre", {type: pick(kind = "movie", 1, 2)}))
+    if a?.MediaContainer?.Directory = invalid then return out
+    for each g in a.MediaContainer.Directory
+      out.push({title: text(g.title), key: text(g.key)})
+    end for
+    return out
   end function
 
   function search(s as object, words as string) as object

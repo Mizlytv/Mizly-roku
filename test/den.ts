@@ -47,6 +47,7 @@ export function jellyfin(name: string, id: string, port: number, has: number[], 
     if (p === "/QuickConnect/Connect") return {Authenticated: quick.done}
     if (p === "/Users/AuthenticateWithQuickConnect") return {AccessToken: "tok", User: {Id: "u1", Name: "sam"}}
     if (p === "/UserViews") return {Items: [{Id: "m", Name: "Movies", CollectionType: "movies"}, {Id: "t", Name: "Shows", CollectionType: "tvshows"}, {Id: "x", Name: "Music", CollectionType: "music"}]}
+    if (p === "/Genres") return {Items: [{Name: "Comedy"}, {Name: "Drama"}]}
     if (p === "/UserItems/Resume") return {Items: places.map(([i, at]) => film(i, at))}
     if (p.includes("/Images/")) return picture(p.split("/")[2], p.endsWith("Backdrop") || p.split("/")[2].startsWith("e"))
     if (p.startsWith("/MediaSegments/e")) return {Items: [{Type: "Intro", StartTicks: 20e7, EndTicks: 80e7}, {Type: "Outro", StartTicks: 2300e7, EndTicks: 2400e7}]}
@@ -57,6 +58,7 @@ export function jellyfin(name: string, id: string, port: number, has: number[], 
       const ids = q.get("Ids"), words = q.get("SearchTerm")?.toLowerCase()
       if (ids) return {Items: [...list(), show, ...episodes].filter(i => i.Id === ids)}
       if (words) return page([...list(), show].filter(i => i.Name.toLowerCase().includes(words)))
+      if (q.get("Genres") === "Drama") return page([film(6), film(9)])
       return page(q.get("ParentId") === "t" ? q.get("IncludeItemTypes") === "Episode" ? episodes.slice(0, 4) : [show] : q.get("SortBy") === "SortName" ? list().sort((a, b) => a.Name.localeCompare(b.Name)) : list())
     }
     return p.startsWith("/Sessions/Playing") || p === "/Videos/ActiveEncodings" || p.startsWith("/UserPlayedItems/") ? {} : 404

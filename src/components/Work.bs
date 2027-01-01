@@ -35,7 +35,9 @@ function result(a as object) as object
   else if a.do = "libraries"
     if isPlex then out.libraries = plex.libraries(s) else out.libraries = emby.libraries(s)
   else if a.do = "items"
-    if isPlex then out.items = plex.items(s, a.library, a.kind, a.start, a.size) else out.items = emby.items(s, a.library, a.kind, a.start, a.size)
+    if isPlex then out.items = plex.items(s, a.library, a.kind, a.start, a.size, a.look) else out.items = emby.items(s, a.library, a.kind, a.start, a.size, a.look)
+  else if a.do = "genres"
+    if isPlex then out.genres = plex.genres(s, a.library, a.kind) else out.genres = emby.genres(s, a.library, a.kind)
   else if a.do = "search"
     if isPlex then out.items = plex.search(s, a.words) else out.items = emby.search(s, a.words)
   else if a.do = "item"

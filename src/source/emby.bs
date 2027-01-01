@@ -102,8 +102,24 @@ namespace emby
     return out
   end function
 
-  function items(s as object, library as string, kind as string, start as integer, size as integer) as object
-    return emby.list(s, net.one(emby.ask(s, "/Items", {"ParentId": library, "Recursive": "true", "Fields": "ProviderIds,Overview", "IncludeItemTypes": pick(kind = "movie", "Movie", "Series"), "SortBy": "SortName", "SortOrder": "Ascending", "StartIndex": start, "Limit": size})))
+  ' "look" is how they want to see it: {sort, genre, unseen}.
+  function items(s as object, library as string, kind as string, start as integer, size as integer, look as object) as object
+    by = {added: "DateCreated,SortName", released: "PremiereDate,SortName", rating: "CommunityRating,SortName"}[look.sort]
+    want = {"ParentId": library, "Recursive": "true", "Fields": "ProviderIds,Overview", "IncludeItemTypes": pick(kind = "movie", "Movie", "Series"), "SortBy": text(by, "SortName"), "SortOrder": pick(by = invalid, "Ascending", "Descending"), "StartIndex": start, "Limit": size}
+    if look.genre <> "" then want["Genres"] = look.genre
+    if look.unseen then want["Filters"] = "IsUnplayed"
+    return emby.list(s, net.one(emby.ask(s, "/Items", want)))
+  end function
+
+  ' {title, key}, where the key is what the server wants to hear.
+  function genres(s as object, library as string, kind as string) as object
+    out = []
+    a = net.one(emby.ask(s, "/Genres", {"ParentId": library, "Recursive": "true", "IncludeItemTypes": pick(kind = "movie", "Movie", "Series"), "SortBy": "SortName"}))
+    if a?.Items = invalid then return out
+    for each g in a.Items
+      out.push({title: text(g.Name), key: text(g.Name)})
+    end for
+    return out
   end function
 
   function search(s as object, words as string) as object
