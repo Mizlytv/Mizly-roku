@@ -1,19 +1,29 @@
 // Walks through the built app like somebody on the couch: node test/run.ts
 import assert from "node:assert/strict"
 import {createServer} from "node:http"
+import {readdirSync, readFileSync} from "node:fs"
 import {copy, player, press, shot, sleep, start, stop, type, until, said} from "./roku.ts"
-import {approval, heard, jellyfin, LONG, plex, plexTv, quick} from "./den.ts"
+import {approval, heard, hold, jellyfin, LONG, plex, plexTv, quick} from "./den.ts"
+
+// Every sentence is there in every language.
+const unquote = (s: string) => s.replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&")
+const spoken = new Set((readdirSync("src", {recursive: true}) as string[]).filter(f => f.endsWith(".bs")).flatMap(f => [...readFileSync("src/" + f, "utf8").matchAll(/\b(?:tr|with_)\((?:pick\([^"]*"([^"]+)", )?"([^"]+)"/g)].flatMap(m => [m[1], m[2]].filter(Boolean))))
+for (const l of readdirSync("src/locale")) {
+  const has = new Map([...readFileSync(`src/locale/${l}/translations.ts`, "utf8").matchAll(/<source>(.*?)<\/source><translation>(.*?)<\/translation>/g)].map(m => [unquote(m[1]), m[2]]))
+  for (const s of spoken) assert.ok(has.get(s), `${l} misses: ${s}`)
+}
 
 jellyfin("Den", "aaa", 9001, [6, 0, 9, 7, 3, 8, 11, 1], [[0, .42], [6, .7], [9, .2]])
 jellyfin("Attic", "bbb", 9002, [2, 0, 10, 5, 4, 8], [[2, .3], [10, .8]])
 plex("Cinema", "ccc", 9003, [4, 7, 5])
 createServer(() => {}).listen(9009)
 plexTv(9000, [{id: "ccc", name: "Cinema", port: 9003}])
+let done = false
 const last = (part: string, server?: string) => heard.findLast(h => h.path.includes(part) && (!server || h.server === server))
 const count = (part: string, server?: string) => heard.filter(h => h.path.includes(part) && (!server || h.server === server)).length
 const step = (words: string) => console.log("ok  " + words)
 
-start(copy("out/app", "out/test", "http://127.0.0.1:9000")).then(why => { console.log("the app closed:", why); process.exit(1) })
+start(copy("out/app", "out/test", "http://127.0.0.1:9000")).then(why => { if (!done) console.log("the app closed:", why); process.exit(done ? 0 : 1) })
 await sleep(6000)
 await press("ok"); await until("two codes from plex.tv", () => count("/pins/2")); await sleep(1000); shot("1-plex")
 approval.done = true; const asked = Date.now()
@@ -41,6 +51,9 @@ step("Jellyfin with a password")
 
 await press("down"); await sleep(2500); shot("7-home-down")
 await press("left", "down", "ok"); await sleep(4000); shot("8-libraries")
+await press("right", "ok"); await sleep(2000); await press("down", "right", "ok"); await sleep(1000); await press("down", "down", "ok"); await until("a genre", () => heard.some(h => h.query.get("Genres") === "Drama"))
+await press("left", "ok"); await sleep(1000); await press("down", "ok"); await until("the newest ones of it", () => heard.some(h => h.query.get("Genres") === "Drama" && h.query.get("SortBy")?.startsWith("DateCreated"))); await sleep(1500); shot("8-sorted"); step("sorts, and has genres")
+await press("up"); await press("left", "left")
 await press("left", "down", "ok"); await sleep(2000); await type("lantern")
 await until("a search on every server", () => count("SearchTerm") || heard.some(h => h.query.get("SearchTerm") === "lantern") && heard.some(h => h.query.get("query") === "lantern"))
 await sleep(3000); shot("9-search")
@@ -51,19 +64,22 @@ await press("ok"); await until("an episode for the player", () => player.film &&
 assert.match(player.film.url, /9001\/Videos\/e1x3\/stream\?.*static=true/)
 const told = async (what: string, path: string, more: (b: any) => boolean = () => true) => until(what, () => heard.some(h => h.path === path && more(h.body)))
 player.says("playing", 0, 2400); await told("the start of episode 3", "/Sessions/Playing", b => b.ItemId === "e1x3")
+player.says("playing", 25, 2400); await sleep(1500); shot("11-intro"); await press("ok"); await until("past the intro", () => said.some(s => s.startsWith("video,") && s.includes("seek") && s.includes("80"))); step("skips an intro")
 player.says("playing", 600, 2400); await told("ten minutes in", "/Sessions/Playing/Progress", b => b.PositionTicks === 6e9 && !b.IsPaused); step("plays, and says how far")
 player.says("paused", 610, 2400); await told("a pause", "/Sessions/Playing/Progress", b => b.IsPaused)
 player.film = undefined; player.says("finished", 2400, 2400); await told("the end", "/Sessions/Playing/Stopped", b => b.ItemId === "e1x3" && b.PositionTicks === 24e9)
 await until("the next episode by itself", () => player.film?.url.includes("e1x4")); step("next episode")
 player.film = undefined; player.says("failed"); await until("a converted one, because this doesn't play", () => player.film?.url.includes("master.m3u8")); step("lets the server convert what doesn't play")
-player.says("playing", 30, 2400); await sleep(1500); await press("back"); await told("a stop", "/Sessions/Playing/Stopped", b => b.ItemId === "e1x4" && b.PlaySessionId === "ps2")
+player.film = undefined; player.says("playing", 2310, 2400); await sleep(1500); shot("11-credits"); await press("ok"); await until("the next one during the credits", () => player.film?.url.includes("e1x5")); await told("that it was seen to the end", "/Sessions/Playing/Stopped", b => b.ItemId === "e1x4" && b.PositionTicks === 24e9); step("goes on during the credits")
+player.says("playing", 30, 2400); await sleep(1500); await press("down"); await sleep(500); await press("back"); await told("a stop", "/Sessions/Playing/Stopped", b => b.ItemId === "e1x4" && b.PlaySessionId === "ps2")
 await sleep(2500); shot("12-back")
 
 await press("up", "right", "ok"); await until("watched on the server", () => heard.some(h => h.path === "/UserPlayedItems/show" && h.method === "POST")); step("marks as watched")
+await sleep(1500); await press("right", "ok"); await until("a favorite on the server", () => heard.some(h => h.path === "/UserFavoriteItems/show" && h.method === "POST")); step("favorites")
 
 // A film that's on Plex and both Jellyfins, and starts where they stopped.
 await press("back", "left", "left", "left", "left", "left", "left", "left", "left", "up", "up", "ok"); await sleep(5000); shot("13-home")
-player.film = undefined; await press("ok"); await sleep(3000); shot("14-title"); await press("ok")
+player.film = undefined; await press("ok"); await sleep(3000); shot("14-title"); await press("down"); await sleep(1200); await press("ok"); await until("a page of one like it", () => count("/related") > 1); await sleep(2000); shot("14-like"); await press("back"); await sleep(1500); step("titles like this one"); await press("up", "ok")
 await until("Copper Sky from Plex", () => player.film?.url.includes("9003/library/parts/31/file.mkv")); assert.equal(last("/decision")!.query.get("directPlay"), "1")
 player.says("playing", 1805); await until("Plex to know", () => heard.some(h => h.path === "/:/timeline" && h.query.get("state") === "playing" && h.query.get("ratingKey") === "704")); step("Plex plays the file itself")
 await press("back"); await until("Plex to know it stopped", () => heard.some(h => h.path === "/:/timeline" && h.query.get("state") === "stopped")); await sleep(2000)
@@ -72,6 +88,12 @@ player.film = undefined; await press("down", "down", "ok"); await sleep(500); aw
 await until("picture subtitles burned in", () => player.film?.url.includes("subtitles=burn")); step("subtitles")
 await press("back"); await sleep(1500); await press("back"); await sleep(1500)
 
+// Home as it was last time is there before any server answered.
+await press("back", "up", "up", "up", "ok"); await sleep(4000); hold.ms = 6000
+await press("left", "down", "ok"); await sleep(1500); await press("left", "up", "ok"); await sleep(2500); shot("16-home-at-once")
+assert.ok(said.length); hold.ms = 0; await sleep(6000); step("Home is there at once")
+
 const wrong = said.filter(s => /^(error|print)/.test(s) || /Runtime/.test(s))
 assert.deepEqual(wrong, [], "the app complained")
-console.log("everything works"); process.exit()
+console.log("everything works"); done = true; stop()   // ending while it draws makes the simulator crash
+await sleep(5000); process.exit()

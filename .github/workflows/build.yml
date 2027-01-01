@@ -1,23 +1,24 @@
 name: Build
 on:
   push: {branches: [main]}
+  pull_request:
   workflow_dispatch:
 permissions: {contents: read}
-concurrency: build
+concurrency: {group: "build-${{ github.ref }}", cancel-in-progress: "${{ github.event_name == 'pull_request' }}"}
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: {node-version: 24, cache: npm}
       - run: npm ci
       - run: npm test
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with: {name: pictures, path: test/pictures, retention-days: 7}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: {name: app, path: out/Mizly-roku.zip, if-no-files-found: error}
   # On a machine of its own, because it may write here: nothing that others wrote runs on it.
   publish:
@@ -26,8 +27,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions: {contents: write}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with: {name: app, path: out}
       - name: Publish a new version
         env: {GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}"}

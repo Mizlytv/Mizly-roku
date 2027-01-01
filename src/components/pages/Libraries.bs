@@ -5,10 +5,17 @@ import "pkg:/source/cards.bs"
 
 const PAGE = 60
 
+' What to sort by, and what it's called.
+function sorts() as object
+  return [["", tr("A to Z")], ["added", tr("Recently added")], ["released", tr("Newest first")], ["rating", tr("Highest rated")]]
+end function
+
 sub init()
   m.tabs = m.top.findNode("tabs")
   m.grid = m.top.findNode("grid")
+  m.tools = m.top.findNode("tools")
   m.note = m.top.findNode("note")
+  m.tools.observeField("picked", "onTool")
   m.tabs.observeField("picked", "onTab")
   m.grid.observeField("itemFocused", "onFocused")
   m.grid.observeField("itemSelected", "onPicked")
@@ -16,7 +23,7 @@ sub init()
 end sub
 
 sub open()
-  m.note.text = "Loading…"
+  m.note.text = tr("Loading…")
   m.left = m.global.servers.count()
   m.work = []
   m.by = {}
@@ -44,7 +51,7 @@ sub onLibraries(e as object)
     end if
   end for
   m.tabs.items = names
-  m.note.text = pick(names.count() = 0, "No libraries with movies or shows.", "")
+  m.note.text = pick(names.count() = 0, tr("No libraries with movies or shows."), "")
   if names.count() > 0 then openLibrary(0)
 end sub
 
@@ -55,22 +62,104 @@ end sub
 sub openLibrary(n as integer)
   m.tabs.chosen = n
   m.library = m.found[n]
+  m.look = {sort: "", genre: "", unseen: false}
+  m.genres = []
+  l = m.library
+  m.asking = work({do: "genres", server: serverOf(l.server), library: l.id, kind: l.kind}, "onGenres")
+  afresh()
+end sub
+
+sub onGenres(e as object)
+  a = e.getData()
+  if a.genres = invalid or a.ask.library <> m.library.id or a.ask.server.id <> m.library.server then return
+  m.genres = a.genres
+  dress()
+end sub
+
+sub dress()
+  sort = ""
+  for each s in sorts()
+    if s[0] = m.look.sort then sort = s[1]
+  end for
+  names = [tr("Sort") + ": " + sort]
+  if m.genres.count() > 0
+    genre = tr("All")
+    for each g in m.genres
+      if g.key = m.look.genre then genre = g.title
+    end for
+    names.push(tr("Genre") + ": " + genre)
+  end if
+  names.push(pick(m.look.unseen, tr("Unwatched only"), tr("Watched and unwatched")))
+  m.tools.items = names
+end sub
+
+sub onTool()
+  last = m.tools.items.count() - 1
+  if m.tools.picked = last
+    m.look.unseen = not m.look.unseen
+    afresh()
+    return
+  end if
+  names = []
+  chosen = 0
+  if m.tools.picked = 0
+    for n = 0 to sorts().count() - 1
+      names.push(sorts()[n][1])
+      if sorts()[n][0] = m.look.sort then chosen = n
+    end for
+  else
+    names.push(tr("All"))
+    for n = 0 to m.genres.count() - 1
+      names.push(m.genres[n].title)
+      if m.genres[n].key = m.look.genre then chosen = n + 1
+    end for
+  end if
+  p = m.top.createChild("Picker")
+  p.title = pick(m.tools.picked = 0, tr("Sort"), tr("Genre"))
+  p.chosen = chosen
+  p.options = names
+  p.observeField("picked", "onChosen")
+  p.observeField("closed", "onChosen")
+  m.picker = p
+  p.setFocus(true)
+end sub
+
+sub onChosen(e as object)
+  if e.getField() = "picked"
+    n = e.getData()
+    if m.picker.title = tr("Sort")
+      m.look.sort = sorts()[n][0]
+    else if n = 0
+      m.look.genre = ""
+    else
+      m.look.genre = m.genres[n - 1].key
+    end if
+    afresh()
+  end if
+  m.top.removeChild(m.picker)
+  m.picker = invalid
+  m.tools.setFocus(true)
+end sub
+
+' The list from its start.
+sub afresh()
+  dress()
   m.cards = []
   m.grid.content = createObject("roSGNode", "ContentNode")
   m.came = false
-  m.note.text = "Loading…"
+  m.note.text = tr("Loading…")
   more()
 end sub
 
 sub more()
   m.busy = true
   l = m.library
-  m.loading = work({do: "items", server: serverOf(l.server), library: l.id, kind: l.kind, start: m.cards.count(), size: PAGE}, "onItems")
+  m.loading = work({do: "items", server: serverOf(l.server), library: l.id, kind: l.kind, start: m.cards.count(), size: PAGE, look: m.look}, "onItems")
 end sub
 
 sub onItems(e as object)
   a = e.getData()
-  if a.ask.library <> m.library.id or a.ask.server.id <> m.library.server or a.ask.start <> m.cards.count() then return ' another one was opened meanwhile, or this one twice
+  if a.ask.library <> m.library.id or a.ask.server.id <> m.library.server or a.ask.start <> m.cards.count() or formatJson(a.ask.look) <> formatJson(m.look) then return ' another one was opened meanwhile, or this one twice
   m.busy = false
   m.note.text = text(a.error)
   if a.items = invalid then return
@@ -80,7 +169,7 @@ sub onItems(e as object)
     n = m.grid.content.createChild("ContentNode")
     n.addFields({card: c, episodes: false})
   end for
-  if m.cards.count() = 0 then m.note.text = "Nothing in here."
+  if m.cards.count() = 0 then m.note.text = pick(m.look.genre <> "" or m.look.unseen, tr("Nothing like that in here."), tr("Nothing in here."))
 end sub
 
 sub onFocused()
@@ -94,12 +183,20 @@ end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
   if not press then return false
-  if key = "down" and m.tabs.isInFocusChain() and m.cards <> invalid and m.cards.count() > 0
+  if key = "down" and m.tabs.isInFocusChain() and m.look <> invalid
+    m.tools.setFocus(true)
+    return true
+  end if
+  if key = "down" and m.tools.isInFocusChain() and m.cards.count() > 0
     m.grid.setFocus(true)
     m.came = true
     return true
   end if
   if key = "up" and m.grid.isInFocusChain()
+    m.tools.setFocus(true)
+    return true
+  end if
+  if key = "up" and m.tools.isInFocusChain()
     m.tabs.setFocus(true)
     return true
   end if

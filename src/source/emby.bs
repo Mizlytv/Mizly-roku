@@ -53,6 +53,7 @@ namespace emby
       c.kind = "show"
     end if
     if c.kind <> "show" then c.percent = cards.share(i.UserData?.PlayedPercentage, 100) ' a show's counts its episodes
+    if c.kind <> "show" then c.sharp = sizeWord(i.Width)
     c.poster = emby.picture(s, from, "Primary", 330)
     c.wide = emby.picture(s, from, "Backdrop", 600)
     if c.kind = "episode" then c.still = emby.picture(s, i.Id, "Primary", 600)
@@ -89,25 +90,46 @@ namespace emby
   end function
 
   function rows(s as object) as object
-    asked = [emby.ask(s, emby.own(s, "/Items/Resume", "/UserItems/Resume"), {"MediaTypes": "Video", "Limit": 20, "Fields": "ProviderIds,Overview"})]
+    asked = [emby.ask(s, emby.own(s, "/Items/Resume", "/UserItems/Resume"), {"MediaTypes": "Video", "Limit": 20, "Fields": "ProviderIds,Overview,Width,Height"})]
+    asked.push(emby.ask(s, "/Items", {"Recursive": "true", "Filters": "IsFavorite", "Fields": "ProviderIds,Overview,Width,Height", "IncludeItemTypes": "Movie,Series", "SortBy": "SortName", "Limit": 60}))
     mine = emby.libraries(s)
     for each l in mine
-      asked.push(emby.ask(s, "/Items", {"ParentId": l.id, "Recursive": "true", "Fields": "ProviderIds,Overview", "IncludeItemTypes": pick(l.kind = "movie", "Movie", "Episode"), "SortBy": "DateCreated", "SortOrder": "Descending", "Limit": 20}))
+      asked.push(emby.ask(s, "/Items", {"ParentId": l.id, "Recursive": "true", "Fields": "ProviderIds,Overview,Width,Height", "IncludeItemTypes": pick(l.kind = "movie", "Movie", "Episode"), "SortBy": "DateCreated", "SortOrder": "Descending", "Limit": 20}))
     end for
     answers = net.all(asked)
-    out = [{title: "Continue Watching", wide: true, items: emby.list(s, answers[0].data)}]
+    out = [{title: tr("Continue Watching"), wide: true, items: emby.list(s, answers[0].data)}, {title: tr("Favorites"), wide: false, items: emby.list(s, answers[1].data)}]
     for n = 0 to mine.count() - 1
-      out.push({title: "Recently Added in " + mine[n].title, wide: false, items: emby.list(s, answers[n + 1].data)})
+      out.push({title: with_("Recently Added in ^1", mine[n].title), wide: false, items: emby.list(s, answers[n + 2].data)})
     end for
     return out
   end function
 
-  function items(s as object, library as string, kind as string, start as integer, size as integer) as object
-    return emby.list(s, net.one(emby.ask(s, "/Items", {"ParentId": library, "Recursive": "true", "Fields": "ProviderIds,Overview", "IncludeItemTypes": pick(kind = "movie", "Movie", "Series"), "SortBy": "SortName", "SortOrder": "Ascending", "StartIndex": start, "Limit": size})))
+  ' "look" is how they want to see it: {sort, genre, unseen}.
+  function items(s as object, library as string, kind as string, start as integer, size as integer, look as object) as object
+    by = {added: "DateCreated,SortName", released: "PremiereDate,SortName", rating: "CommunityRating,SortName"}[look.sort]
+    want = {"ParentId": library, "Recursive": "true", "Fields": "ProviderIds,Overview,Width,Height", "IncludeItemTypes": pick(kind = "movie", "Movie", "Series"), "SortBy": text(by, "SortName"), "SortOrder": pick(by = invalid, "Ascending", "Descending"), "StartIndex": start, "Limit": size}
+    if look.genre <> "" then want["Genres"] = look.genre
+    if look.unseen then want["Filters"] = "IsUnplayed"
+    return emby.list(s, net.one(emby.ask(s, "/Items", want)))
+  end function
+
+  ' {title, key}, where the key is what the server wants to hear.
+  function genres(s as object, library as string, kind as string) as object
+    out = []
+    a = net.one(emby.ask(s, "/Genres", {"ParentId": library, "Recursive": "true", "IncludeItemTypes": pick(kind = "movie", "Movie", "Series"), "SortBy": "SortName"}))
+    if a?.Items = invalid then return out
+    for each g in a.Items
+      out.push({title: text(g.Name), key: text(g.Name)})
+    end for
+    return out
+  end function
+
+  function like(s as object, id as string) as object
+    return emby.list(s, net.one(emby.ask(s, "/Items/" + id + "/Similar", {"Limit": 14, "Fields": "ProviderIds,Overview,Width,Height"})))
   end function
 
   function search(s as object, words as string) as object
-    return emby.list(s, net.one(emby.ask(s, "/Items", {"SearchTerm": words, "Recursive": "true", "Fields": "ProviderIds,Overview", "IncludeItemTypes": "Movie,Series", "Limit": 20})))
+    return emby.list(s, net.one(emby.ask(s, "/Items", {"SearchTerm": words, "Recursive": "true", "Fields": "ProviderIds,Overview,Width,Height", "IncludeItemTypes": "Movie,Series", "Limit": 20})))
   end function
 
   function item(s as object, id as string) as object
@@ -115,7 +137,7 @@ namespace emby
     if page?.Items = invalid or page.Items.count() = 0 then throw net.problem(404)
     i = page.Items[0]
     out = emby.card(s, i)
-    out.append({resume: number(i.UserData?.PlaybackPositionTicks) / 10000000, length: number(i.RunTimeTicks) / 10000000, rated: text(i.OfficialRating), year: text(i.ProductionYear), audio: [], subs: [], seasons: [], file: ""})
+    out.append({resume: number(i.UserData?.PlaybackPositionTicks) / 10000000, length: number(i.RunTimeTicks) / 10000000, rated: text(i.OfficialRating), year: text(i.ProductionYear), audio: [], subs: [], seasons: [], file: "", saved: i.UserData?.IsFavorite = true})
     if out.kind = "episode" then out.show = text(i.SeriesId)
     if out.kind = "show"
       parts = net.one(emby.ask(s, "/Shows/" + id + "/Episodes", {"Fields": "Overview"}))
@@ -124,6 +146,14 @@ namespace emby
     end if
     if i.MediaSources = invalid or i.MediaSources.count() = 0 then return out
     source = i.MediaSources[0]
+    out.marks = []
+    parts = net.all([emby.ask(s, "/MediaSegments/" + id)], 2000)[0].data?.Items ' Jellyfin from 10.10. The others don't have it
+    if parts <> invalid
+      for each p in parts
+        kind = pick(p.Type = "Intro", "intro", pick(p.Type = "Outro", "credits", ""))
+        if kind <> "" then out.marks.push({kind: kind, from: number(p.StartTicks) / 10000000, "to": number(p.EndTicks) / 10000000})
+      end for
+    end if
     for each t in source.MediaStreams
       track = {id: text(t.Index), label: text(t.DisplayTitle, text(t.Language, "Track " + text(t.Index))), lang: text(t.Language), codec: lcase(text(t.Codec)), default: false}
       if t.Type = "Video" and out.file = ""
@@ -181,7 +211,7 @@ namespace emby
     if audio <> "" then body["AudioStreamIndex"] = audio.toInt()
     if sub_ <> "" then body["SubtitleStreamIndex"] = sub_.toInt()
     info = net.one({url: s.url + "/Items/" + film.id + "/PlaybackInfo?" + net.query({"userId": s.user}), headers: emby.headers(s), body: body}, 60000)
-    if info?.MediaSources = invalid or info.MediaSources.count() = 0 then throw "The server found nothing it can play."
+    if info?.MediaSources = invalid or info.MediaSources.count() = 0 then throw tr("The server found nothing it can play.")
     source = info.MediaSources[0]
     out = {session: text(info.PlaySessionId), source: text(source.Id), subs: [], "audioTrack": 0}
     if source.SupportsDirectPlay = true and not convert
@@ -192,7 +222,7 @@ namespace emby
       out.url = s.url + source.TranscodingUrl
       out.format = "hls"
     else
-      throw "The server can't convert this file for a Roku."
+      throw tr("The server can't convert this file for a Roku.")
     end if
     for each t in source.MediaStreams
       if t.Type = "Subtitle" and text(t.Index) = sub_ and t.DeliveryMethod = "External" and text(t.DeliveryUrl) <> ""
@@ -220,6 +250,12 @@ namespace emby
     net.one(call)
   end sub
 
+  sub save(s as object, id as string, saved as boolean)
+    call = emby.ask(s, emby.own(s, "/FavoriteItems/", "/UserFavoriteItems/") + id)
+    call.method = pick(saved, "POST", "DELETE")
+    net.one(call)
+  end sub
+
   ' ---------- adding one
 
   ' What answers at an address, or invalid.
@@ -233,11 +269,11 @@ namespace emby
     for n = 0 to tries.count() - 1
       a = answers[n].data
       if a <> invalid and text(a.Id) <> "" and text(a.Version) <> ""
-        if n = 1 and not atHome(address) then throw "This server only answers without https, so others could read your password on the way. If that's fine, type http:// in front of the address."
+        if n = 1 and not atHome(address) then throw tr("This server only answers without https, so others could read your password on the way. If that's fine, type http:// in front of the address.")
         ways = [tries[n]]
         home = text(a.LocalAddress)
         if left(home, 4) = "http" and home <> tries[n] then ways.unshift(home)
-        return {id: a.Id, name: text(a.ServerName, "Media server"), url: tries[n], ways: ways}
+        return {id: a.Id, name: text(a.ServerName, tr("Media server")), url: tries[n], ways: ways}
       end if
     end for
     return invalid
@@ -245,13 +281,13 @@ namespace emby
 
   function signIn(found as object, name as string, password as string) as object
     a = net.all([{url: found.url + "/Users/AuthenticateByName", headers: {"Authorization": emby.who(""), "X-Emby-Authorization": emby.who("")}, body: {"Username": name, "Pw": password}}])[0]
-    if a.code = 400 or a.code = 401 or a.code = 403 then throw found.name + " didn't accept that username and password."
+    if a.code = 400 or a.code = 401 or a.code = 403 then throw with_("^1 didn't accept that username and password.", found.name)
     return emby.signedIn(found, a)
   end function
 
   function signedIn(found as object, a as object) as object
     if a.code <> 200 then throw net.problem(a.code)
-    if text(a.data?.AccessToken) = "" or text(a.data?.User?.Id) = "" then throw "Unexpected answer from the server."
+    if text(a.data?.AccessToken) = "" or text(a.data?.User?.Id) = "" then throw tr("Unexpected answer from the server.")
     found.token = a.data.AccessToken
     found.user = a.data.User.Id
     return found
@@ -269,7 +305,7 @@ namespace emby
   function quickDone(found as object, secret as string) as dynamic
     h = {"Authorization": emby.who("")}
     a = net.all([{url: found.url + "/QuickConnect/Connect?" + net.query({secret: secret}), headers: h}], 8000)[0]
-    if a.code = 404 then throw "The code ran out. Start again."
+    if a.code = 404 then throw tr("The code ran out. Start again.")
     if a.data?.Authenticated <> true then return invalid
     return emby.signedIn(found, net.all([{url: found.url + "/Users/AuthenticateWithQuickConnect", headers: h, body: {"Secret": secret}}])[0])
   end function
@@ -296,7 +332,7 @@ namespace emby
         a = net.read(socket.receiveStr(2048))
         if a <> invalid and text(a.Id) <> "" and left(text(a.Address), 4) = "http" and seen[a.Id] = invalid
           seen[a.Id] = true
-          out.push({id: a.Id, name: text(a.Name, "Media server"), address: a.Address})
+          out.push({id: a.Id, name: text(a.Name, tr("Media server")), address: a.Address})
         end if
       end if
     end while

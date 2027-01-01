@@ -4,12 +4,15 @@ import "pkg:/source/scene.bs"
 
 sub init()
   m.video = m.top.findNode("video")
-  m.video.notificationInterval = 10
+  m.video.notificationInterval = 1 ' so a button comes on time
+  m.jump = m.top.findNode("jump")
+  m.jump.observeField("picked", "onJump")
   m.video.observeField("state", "onState")
   m.video.observeField("position", "onPosition")
   m.video.observeField("availableSubtitleTracks", "onInside")
   m.video.observeField("availableAudioTracks", "onSounds")
   m.told = []
+  m.saidAt = 0
   m.convert = false
 end sub
 
@@ -83,12 +86,8 @@ sub onState()
   else if s = "finished"
     m.at = number(m.video.duration)
     ended()
-    m.convert = false
     if m.after.count() > 0
-      after = m.after
-      id = after.shift()
-      m.after = after
-      begin(id, "", "", 0)
+      follow()
     else
       m.top.go = {back: true}
     end if
@@ -99,7 +98,7 @@ sub onState()
       ended() ' the server shouldn't think that both are playing
       begin(m.now.id, m.now.audio, m.now.sub_, at)
     else
-      stopped(text(m.video.errorMsg, "This film doesn't play."))
+      stopped(text(m.video.errorMsg, tr("This film doesn't play.")))
     end if
   end if
 end sub
@@ -107,10 +106,58 @@ end sub
 sub onPosition()
   far = abs(m.video.position - m.at)
   m.at = m.video.position
-  if m.started and far >= 5 then report("progress", m.video.state = "paused")
+  if m.started and (far >= 5 or abs(m.at - m.saidAt) >= 10) then report("progress", m.video.state = "paused")
+  offer()
+end sub
+
+' During an intro or the credits there is a button. It takes the remote, and any other key than OK gives that back.
+sub offer()
+  here = invalid
+  if m.item?.marks <> invalid
+    for each k in m.item.marks
+      if m.at >= k.from and m.at < k.to - 3 then here = k
+    end for
+  end if
+  if here = invalid
+    m.passed = invalid
+    hideJump()
+  else if m.passed <> here.from
+    m.passed = here.from
+    m.mark = here
+    m.nextNow = here.kind = "credits" and m.after.count() > 0 and number(m.item.length) - here.to < 30 ' nothing comes after them
+    m.jump.items = [pick(m.nextNow, tr("Next episode"), pick(here.kind = "intro", tr("Skip intro"), tr("Skip credits")))]
+    m.jump.visible = true
+    m.jump.setFocus(true)
+  end if
+end sub
+
+sub hideJump()
+  if not m.jump.visible then return
+  m.jump.visible = false
+  m.video.setFocus(true)
+end sub
+
+sub onJump()
+  hideJump()
+  if m.nextNow = true
+    m.at = m.item.length
+    ended()
+    follow()
+  else
+    m.video.seek = m.mark.to
+  end if
+end sub
+
+sub follow()
+  m.convert = false
+  after = m.after
+  id = after.shift()
+  m.after = after
+  begin(id, "", "", 0)
 end sub
 
 sub report(state as string, paused as boolean)
+  m.saidAt = m.at
   m.told.push(work({do: "remember", server: serverOf(m.top.args.server), item: m.item, play: m.play, state: state, at: m.at, paused: paused}, "onReported"))
 end sub
 
@@ -126,10 +173,15 @@ end sub
 sub stopped(why as string)
   ended()
   m.top.go = {back: true}
-  tell("This can't be played", why)
+  tell(tr("This can't be played"), why)
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
+  if press and m.jump.visible ' not for the button: the remote is the film's again
+    hideJump()
+    if key = "play" then m.video.control = pick(m.video.state = "paused", "resume", "pause")
+    if key <> "back" then return true
+  end if
   if press and key = "back"
     m.at = pick(number(m.video.position) > 0, m.video.position, m.at)
     ended()

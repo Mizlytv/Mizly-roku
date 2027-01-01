@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TS version="2.0" language="es_ES">
+  <context>
+    <name>default</name>
+    <message><source>Welcome to Mizly</source><translation>Te damos la bienvenida a Mizly</translation></message>
+    <message><source>Add a server</source><translation>Añadir un servidor</translation></message>
+    <message><source>Your Plex, Jellyfin, Emby and Silo in one place. Which one do you want to add first?</source><translation>Tu Plex, Jellyfin, Emby y Silo en un solo lugar. ¿Cuál quieres añadir primero?</translation></message>
+    <message><source>Which one do you want to add?</source><translation>¿Cuál quieres añadir?</translation></message>
+    <message><source>found on your network</source><translation>encontrado en tu red</translation></message>
+    <message><source>Address of your server</source><translation>Dirección de tu servidor</translation></message>
+    <message><source>For example 192.168.1.20:8096 or media.example.com</source><translation>Por ejemplo, 192.168.1.20:8096 o media.example.com</translation></message>
+    <message><source>Continue</source><translation>Continuar</translation></message>
+    <message><source>Cancel</source><translation>Cancelar</translation></message>
+    <message><source>Looking for it…</source><translation>Buscándolo…</translation></message>
+    <message><source>Approve this code</source><translation>Aprueba este código</translation></message>
+    <message><source>In Jellyfin, on a phone or computer where you're signed in, open your profile and choose Quick Connect. Then enter this code.</source><translation>En Jellyfin, en un móvil u ordenador con la sesión iniciada, abre tu perfil y elige Quick Connect. Luego escribe este código.</translation></message>
+    <message><source>Use a password</source><translation>Usar una contraseña</translation></message>
+    <message><source>Username on ^1</source><translation>Nombre de usuario en ^1</translation></message>
+    <message><source>Password of ^1</source><translation>Contraseña de ^1</translation></message>
+    <message><source>Leave it empty if there is none.</source><translation>Déjalo vacío si no hay ninguna.</translation></message>
+    <message><source>Signing in…</source><translation>Iniciando sesión…</translation></message>
+    <message><source>On a phone or computer, open plex.tv/link and enter this code.</source><translation>En un móvil u ordenador, abre plex.tv/link y escribe este código.</translation></message>
+    <message><source>Scan this with your phone and approve Mizly. Or open plex.tv/link and enter the code.</source><translation>Escanea esto con el móvil y aprueba Mizly. O abre plex.tv/link y escribe el código.</translation></message>
+    <message><source>Link your Plex</source><translation>Vincula tu Plex</translation></message>
+    <message><source>Waiting for you…</source><translation>Esperándote…</translation></message>
+    <message><source>That didn't work</source><translation>No ha funcionado</translation></message>
+    <message><source>Settings</source><translation>Ajustes</translation></message>
+    <message><source>Media servers</source><translation>Servidores multimedia</translation></message>
+    <message><source>The first one goes first when a title is on more than one.</source><translation>El primero tiene prioridad cuando un título está en varios.</translation></message>
+    <message><source>Not made by or connected to Plex, Jellyfin, Emby or Silo</source><translation>No está hecho por Plex, Jellyfin, Emby ni Silo, ni vinculado a ellos</translation></message>
+    <message><source>Put it first</source><translation>Ponerlo primero</translation></message>
+    <message><source>Remove it</source><translation>Quitarlo</translation></message>
+    <message><source>Home</source><translation>Inicio</translation></message>
+    <message><source>Libraries</source><translation>Bibliotecas</translation></message>
+    <message><source>Search</source><translation>Buscar</translation></message>
+    <message><source>Loading…</source><translation>Cargando…</translation></message>
+    <message><source>Your servers have no movies or shows yet.</source><translation>Tus servidores aún no tienen películas ni series.</translation></message>
+    <message><source>Continue Watching</source><translation>Seguir viendo</translation></message>
+    <message><source>Favorites</source><translation>Favoritos</translation></message>
+    <message><source>Recently Added in ^1</source><translation>Añadido recientemente en ^1</translation></message>
+    <message><source>No libraries with movies or shows.</source><translation>No hay bibliotecas con películas o series.</translation></message>
+    <message><source>A to Z</source><translation>De la A a la Z</translation></message>
+    <message><source>Recently added</source><translation>Añadidos recientemente</translation></message>
+    <message><source>Newest first</source><translation>Más nuevos primero</translation></message>
+    <message><source>Highest rated</source><translation>Mejor valorados</translation></message>
+    <message><source>Sort</source><translation>Ordenar</translation></message>
+    <message><source>Genre</source><translation>Género</translation></message>
+    <message><source>All</source><translation>Todos</translation></message>
+    <message><source>Unwatched only</source><translation>Solo sin ver</translation></message>
+    <message><source>Watched and unwatched</source><translation>Vistos y sin ver</translation></message>
+    <message><source>Nothing like that in here.</source><translation>Aquí no hay nada así.</translation></message>
+    <message><source>Nothing in here.</source><translation>Aquí no hay nada.</translation></message>
+    <message><source>Movies and shows on all your servers</source><translation>Películas y series de todos tus servidores</translation></message>
+    <message><source>Searching…</source><translation>Buscando…</translation></message>
+    <message><source>Nothing found for “^1”</source><translation>Nada encontrado para «^1»</translation></message>
+    <message><source>Resume ^1</source><translation>Seguir con ^1</translation></message>
+    <message><source>Play ^1</source><translation>Ver ^1</translation></message>
+    <message><source>Resume  ·  ^1 left</source><translation>Seguir  ·  quedan ^1</translation></message>
+    <message><source>Play</source><translation>Ver</translation></message>
+    <message><source>Start over</source><translation>Desde el principio</translation></message>
+    <message><source>Mark as unwatched</source><translation>Marcar como no visto</translation></message>
+    <message><source>Mark as watched</source><translation>Marcar como visto</translation></message>
+    <message><source>Remove from Favorites</source><translation>Quitar de Favoritos</translation></message>
+    <message><source>Add to Favorites</source><translation>Añadir a Favoritos</translation></message>
+    <message><source>Audio</source><translation>Audio</translation></message>
+    <message><source>Subtitles</source><translation>Subtítulos</translation></message>
+    <message><source>Off</source><translation>Desactivados</translation></message>
+    <message><source>Server</source><translation>Servidor</translation></message>
+    <message><source>More like this</source><translation>Más como este</translation></message>
+    <message><source>Next episode</source><translation>Siguiente episodio</translation></message>
+    <message><source>Skip intro</source><translation>Saltar intro</translation></message>
+    <message><source>Skip credits</source><translation>Saltar créditos</translation></message>
+    <message><source>This can't be played</source><translation>No se puede reproducir</translation></message>
+    <message><source>This film doesn't play.</source><translation>Esta película no se reproduce.</translation></message>
+    <message><source>Episodes</source><translation>Episodios</translation></message>
+    <message><source>Specials</source><translation>Especiales</translation></message>
+    <message><source>Season ^1</source><translation>Temporada ^1</translation></message>
+    <message><source>Something went wrong.</source><translation>Algo ha salido mal.</translation></message>
+    <message><source>No media server answered at that address.</source><translation>Ningún servidor multimedia respondió en esa dirección.</translation></message>
+    <message><source>This Plex account has no servers.</source><translation>Esta cuenta de Plex no tiene servidores.</translation></message>
+    <message><source>Couldn't reach ^1.</source><translation>No se pudo conectar con ^1.</translation></message>
+    <message><source>Couldn't reach Plex.</source><translation>No se pudo conectar con Plex.</translation></message>
+    <message><source>Couldn't reach the server.</source><translation>No se pudo conectar con el servidor.</translation></message>
+    <message><source>It no longer accepts this sign-in. Remove the server in Settings and add it again.</source><translation>Ya no acepta este inicio de sesión. Quita el servidor en Ajustes y vuelve a añadirlo.</translation></message>
+    <message><source>This sign-in isn't allowed to do that.</source><translation>Este inicio de sesión no tiene permiso para eso.</translation></message>
+    <message><source>Not found on the server.</source><translation>No se encontró en el servidor.</translation></message>
+    <message><source>The server answered with error ^1.</source><translation>El servidor respondió con el error ^1.</translation></message>
+    <message><source>The server found nothing it can play.</source><translation>El servidor no encontró nada que pueda reproducir.</translation></message>
+    <message><source>The server can't convert this file for a Roku.</source><translation>El servidor no puede convertir este archivo para un Roku.</translation></message>
+    <message><source>Plex can't play this: ^1</source><translation>Plex no puede reproducir esto: ^1</translation></message>
+    <message><source>The code ran out. Start again.</source><translation>El código ha caducado. Empieza de nuevo.</translation></message>
+    <message><source>Unexpected answer from the server.</source><translation>Respuesta inesperada del servidor.</translation></message>
+    <message><source>^1 didn't accept that username and password.</source><translation>^1 no aceptó ese usuario y contraseña.</translation></message>
+    <message><source>This server only answers without https, so others could read your password on the way. If that's fine, type http:// in front of the address.</source><translation>Este servidor solo responde sin https, así que otros podrían leer tu contraseña por el camino. Si te parece bien, escribe http:// delante de la dirección.</translation></message>
+    <message><source>Media server</source><translation>Servidor multimedia</translation></message>
+  </context>
+</TS>

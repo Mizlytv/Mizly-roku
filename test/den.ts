@@ -9,7 +9,7 @@ export const heard: {server: string, method: string, path: string, query: URLSea
 /** Pictures of your own, as p0.jpg and w0.jpg and so on. Without them they're grey. */
 const ART = process.env.ART, GREY = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mM0MDD4DwAChgGAWjR9awAAAABJRU5ErkJggg==", "base64")
 
-const film = (i: number, at = 0, seen = false) => ({Id: `f${i}`, Type: "Movie", Name: TITLES[i], ProductionYear: 2019 + i % 7, Overview: WORDS[i % 4], ProviderIds: {Tmdb: String(100 + i)}, OfficialRating: "PG", RunTimeTicks: 6000 * 1e7,
+const film = (i: number, at = 0, seen = false) => ({Id: `f${i}`, Type: "Movie", Name: TITLES[i], Width: i % 3 ? 3840 : 1920, Height: 1080, ProductionYear: 2019 + i % 7, Overview: WORDS[i % 4], ProviderIds: {Tmdb: String(100 + i)}, OfficialRating: "PG", RunTimeTicks: 6000 * 1e7,
   UserData: {Played: seen, PlayedPercentage: at * 100, PlaybackPositionTicks: at * 6000 * 1e7},
   MediaSources: [{Id: `f${i}`, Container: "mkv", DefaultAudioStreamIndex: 1, MediaStreams: [{Type: "Video", Index: 0, Codec: "hevc", Width: 3840, VideoRangeType: "HDR10"}, {Type: "Audio", Index: 1, Codec: "eac3", Language: "eng", DisplayTitle: "English 5.1"},
     {Type: "Audio", Index: 2, Codec: "aac", Language: "fre", DisplayTitle: "French Stereo"}, {Type: "Subtitle", Index: 3, Codec: "subrip", Language: "eng", DisplayTitle: "English"}]}]})
@@ -18,10 +18,13 @@ const episode = (s: number, e: number) => ({Id: `e${s}x${e}`, Type: "Episode", N
 const show = {Id: "show", Type: "Series", Name: "Lantern Street", ProductionYear: 2023, Overview: "One street, twelve doors, and a lamplighter who knows what is behind each of them.", OfficialRating: "TV-14", ProviderIds: {Tvdb: "900"}, UserData: {Played: false}}
 const episodes = [1, 2].flatMap(s => [1, 2, 3, 4, 5, 6].map(e => episode(s, e)))
 
+/** Makes every answer wait, like a server that has to wake up. */
+export const hold = {ms: 0}
 function serve(name: string, port: number, answer: (path: string, q: URLSearchParams, body: any, method: string) => unknown) {
   createServer((r: IncomingMessage, w: ServerResponse) => {
     const parts: Buffer[] = []
-    r.on("data", d => parts.push(d)).on("end", () => {
+    r.on("data", d => parts.push(d)).on("end", async () => {
+      if (hold.ms) await new Promise(ok => setTimeout(ok, hold.ms))
       const u = new URL(r.url!, "http://x"), text = Buffer.concat(parts).toString(), body = text ? JSON.parse(text) : null
       heard.push({server: name, method: r.method!, path: u.pathname, query: u.searchParams, body})
       const a = answer(u.pathname, u.searchParams, body, r.method!)
@@ -33,7 +36,7 @@ function serve(name: string, port: number, answer: (path: string, q: URLSearchPa
 }
 const picture = (id: string, wide: boolean) => { const i = Number(/\d+/.exec(id)?.[0] ?? 3) % 12; return ART ? readFileSync(`${ART}/${wide ? "w" : "p"}${id.startsWith("e") ? (i * 6 + Number(id.split("x")[1])) % 12 : i}.jpg`) : GREY }
 
-export const quick = {done: false}
+export const quick = {done: false}, saved = new Set<string>()   // which servers have the show as a favorite
 export function jellyfin(name: string, id: string, port: number, has: number[], places: [number, number][]) {
   const list = () => has.map(i => film(i, places.find(p => p[0] === i)?.[1], i === 8))
   serve(name, port, (p, q, body) => {
@@ -44,18 +47,23 @@ export function jellyfin(name: string, id: string, port: number, has: number[], 
     if (p === "/QuickConnect/Connect") return {Authenticated: quick.done}
     if (p === "/Users/AuthenticateWithQuickConnect") return {AccessToken: "tok", User: {Id: "u1", Name: "sam"}}
     if (p === "/UserViews") return {Items: [{Id: "m", Name: "Movies", CollectionType: "movies"}, {Id: "t", Name: "Shows", CollectionType: "tvshows"}, {Id: "x", Name: "Music", CollectionType: "music"}]}
+    if (p.endsWith("/Similar")) return {Items: [film(6), film(9), show]}
+    if (p === "/Genres") return {Items: [{Name: "Comedy"}, {Name: "Drama"}]}
     if (p === "/UserItems/Resume") return {Items: places.map(([i, at]) => film(i, at))}
     if (p.includes("/Images/")) return picture(p.split("/")[2], p.endsWith("Backdrop") || p.split("/")[2].startsWith("e"))
+    if (p.startsWith("/MediaSegments/e")) return {Items: [{Type: "Intro", StartTicks: 20e7, EndTicks: 80e7}, {Type: "Outro", StartTicks: 2300e7, EndTicks: 2400e7}]}
     if (p === "/Shows/show/Episodes") return {Items: episodes}
     if (p.endsWith("/PlaybackInfo")) return body.EnableDirectPlay === false ? {PlaySessionId: "ps2", MediaSources: [{Id: "s", SupportsDirectPlay: false, TranscodingUrl: "/videos/x/master.m3u8?api_key=tok", MediaStreams: []}]}
       : {PlaySessionId: "ps1", MediaSources: [{Id: "s", Container: "mkv", SupportsDirectPlay: true, MediaStreams: [{Type: "Subtitle", Index: 3, Codec: "subrip", Language: "eng", DisplayTitle: "English", DeliveryMethod: "External", DeliveryUrl: "/Videos/x/3/Stream.srt?api_key=tok"}]}]}
     if (p === "/Items") {
       const ids = q.get("Ids"), words = q.get("SearchTerm")?.toLowerCase()
       if (ids) return {Items: [...list(), show, ...episodes].filter(i => i.Id === ids)}
+      if (q.get("Filters") === "IsFavorite") return page(saved.has(name) ? [show] : [])
       if (words) return page([...list(), show].filter(i => i.Name.toLowerCase().includes(words)))
+      if (q.get("Genres") === "Drama") return page([film(6), film(9)])
       return page(q.get("ParentId") === "t" ? q.get("IncludeItemTypes") === "Episode" ? episodes.slice(0, 4) : [show] : q.get("SortBy") === "SortName" ? list().sort((a, b) => a.Name.localeCompare(b.Name)) : list())
     }
-    return p.startsWith("/Sessions/Playing") || p === "/Videos/ActiveEncodings" || p.startsWith("/UserPlayedItems/") ? {} : 404
+    return p.startsWith("/Sessions/Playing") || p === "/Videos/ActiveEncodings" || p.startsWith("/UserPlayedItems/") || p.startsWith("/UserFavoriteItems/") && saved.add(name) ? {} : 404
   })
 }
 
@@ -72,6 +80,7 @@ export function plex(name: string, id: string, port: number, has: number[]) {
     if (p === "/hubs/promoted") return box({Hub: [{title: "Recently Added Films", Metadata: all()}, {title: "Continue Watching", hubIdentifier: "home.continue", Metadata: all().slice(0, 1)}]})
     if (p === "/library/sections/1/all") return box({Metadata: all()})
     if (p === "/hubs/search") return box({Hub: [{type: "movie", Metadata: all().filter(i => i.title.toLowerCase().includes(q.get("query")!.toLowerCase()))}]})
+    if (p.endsWith("/related")) return box({Hub: [{title: "More with somebody", Metadata: all()}, {title: "More like it", Metadata: all().slice(1)}]})
     if (p.startsWith("/library/metadata/")) return box({Metadata: all().filter(i => p.endsWith(i.ratingKey))})
     if (p.startsWith("/photo/")) return picture("f" + Number(/(\d+)\/(thumb|art)/.exec(q.get("url")!)![1]) % 100, q.get("url")!.endsWith("art"))
     if (p.endsWith("/decision")) return box({generalDecisionCode: 1000})

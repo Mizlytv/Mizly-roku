@@ -1,5 +1,10 @@
 ' Small things that everything uses.
 
+' A sentence in the Roku's language, with something in the place of ^1.
+function with_(words as string, what as string) as string
+  return tr(words).replace("^1", what)
+end function
+
 ' What a server says, as text. "" or the other one when it says nothing.
 function text(v as dynamic, other = "" as string) as string
   if v = invalid then return other
@@ -39,6 +44,8 @@ function deviceId() as string
   return section.read("device")
 end function
 
+const LAST_HOME = "cachefs:/home.json" ' only this app can read it, and the Roku throws it away when it needs the room
+
 function savedServers() as object
   section = createObject("roRegistrySection", "mizly")
   if not section.exists("servers") then return []
@@ -51,6 +58,7 @@ sub saveServers(list as object)
   section = createObject("roRegistrySection", "mizly")
   section.write("servers", formatJson(list))
   section.flush()
+  deleteFile(LAST_HOME)
 end sub
 
 ' Turns what someone typed into what to try, secure first.
@@ -112,19 +120,18 @@ function placeOf(tracks as object, id as string) as integer
   return 0
 end function
 
+function sizeWord(width as dynamic) as string
+  w = number(width)
+  if w > 2600 then return "4K"
+  if w > 1800 then return "1080p"
+  if w > 1200 then return "720p"
+  if w > 0 then return "SD"
+  return ""
+end function
+
 ' "4K HEVC HDR10"
 function fileWords(width as dynamic, codec as dynamic, range as dynamic) as string
-  size = ""
-  w = number(width)
-  if w > 2600
-    size = "4K"
-  else if w > 1800
-    size = "1080p"
-  else if w > 1200
-    size = "720p"
-  else if w > 0
-    size = "SD"
-  end if
+  size = sizeWord(width)
   parts = []
   for each p in [size, ucase(text(codec)), pick(ucase(text(range)) = "SDR", "", text(range))]
     if p <> "" then parts.push(p)
@@ -138,15 +145,15 @@ function seasonsOf(items as object, raw as dynamic, field as string) as object
   by = {}
   for n = 0 to items.count() - 1
     s = raw[n][field]
-    name = "Episodes"
-    if s <> invalid then name = pick(s = 0, "Specials", "Season " + s.toStr())
+    name = tr("Episodes")
+    if s <> invalid then name = pick(s = 0, tr("Specials"), with_("Season ^1", s.toStr()))
     if by[name] = invalid
       by[name] = {title: name, wide: true, episodes: true, items: []}
       out.push(by[name])
     end if
     by[name].items.push(items[n])
   end for
-  if out.count() > 1 and out[0].title = "Specials" then out.push(out.shift())
+  if out.count() > 1 and out[0].title = tr("Specials") then out.push(out.shift())
   return out
 end function
 

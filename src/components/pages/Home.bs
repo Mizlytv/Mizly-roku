@@ -4,6 +4,7 @@ import "pkg:/source/scene.bs"
 import "pkg:/source/cards.bs"
 
 sub init()
+  m.left = 1
   for each id in ["art", "title", "line", "words", "shelves", "note"]
     m[id] = m.top.findNode(id)
   end for
@@ -14,7 +15,13 @@ end sub
 sub open()
   m.rows = {}
   m.errors = []
-  m.note.text = "Loading…"
+  m.shown = ""
+  ' What was here last time is there at once, while the servers are asked for what is new.
+  old = parseJson(readAsciiFile(LAST_HOME))
+  for each s in m.global.servers
+    if old?[s.id] <> invalid then m.rows[s.id] = old[s.id]
+  end for
+  paint()
 end sub
 
 ' Also after coming back from a film, because places have changed.
@@ -38,23 +45,35 @@ sub onRows(e as object)
     m.rows[s.id] = a.rows
     keep(s.id, a.url)
   end if
+  paint()
+  if m.left = 0
+    if m.errors.count() = 0 then m.saving = work({do: "keep", rows: m.rows}, "onKept")
+    m.top.getScene().signalBeacon("AppLaunchComplete")
+  end if
+end sub
+
+sub onKept()
+end sub
+
+sub paint()
   all = []
   for each s in m.global.servers
     if m.rows[s.id] <> invalid then all.append(m.rows[s.id])
   end for
   shelves = cards.oneRowEach(all, orderOf())
-  if shelves.count() > 0 then m.shelves.shelves = shelves
+  now = formatJson(shelves)
+  if shelves.count() > 0 and now <> m.shown then m.shelves.shelves = shelves ' the same again would only flicker
+  m.shown = now
   m.note.text = ""
   if shelves.count() = 0
     if m.left > 0
-      m.note.text = "Loading…"
+      m.note.text = tr("Loading…")
     else if m.errors.count() > 0
       m.note.text = m.errors.join(chr(10))
     else
-      m.note.text = "Your servers have no movies or shows yet."
+      m.note.text = tr("Your servers have no movies or shows yet.")
     end if
   end if
-  if m.left = 0 then m.top.getScene().signalBeacon("AppLaunchComplete")
 end sub
 
 ' The address that answered, so the other pages don't have to look for it again.

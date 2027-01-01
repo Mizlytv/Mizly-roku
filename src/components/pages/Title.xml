@@ -13,6 +13,6 @@
     <Label id="line" translation="[96,320]" width="1300" color="0xFFFFFFCC"><Font role="font" uri="pkg:/fonts/Medium.ttf" size="28" /></Label>
     <Label id="words" translation="[96,372]" width="1000" maxLines="4" wrap="true" lineSpacing="4" color="0xFFFFFFB3"><Font role="font" uri="pkg:/fonts/Regular.ttf" size="28" /></Label>
     <Buttons id="buttons" translation="[96,560]" room="1728" />
-    <Shelves id="shelves" translation="[96,690]" />
+    <Shelves id="shelves" translation="[84,690]" />
   </children>
 </component>

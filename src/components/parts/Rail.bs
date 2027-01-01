@@ -19,8 +19,14 @@ sub init()
     icon.height = 42
     icon.translation = [35, 16]
     name = g.createChild("Label")
-    name.text = m.names[n]
+    name.text = [tr("Home"), tr("Libraries"), tr("Search"), tr("Settings")][n]
     name.font = font
+    if len(name.text) > 11 ' "Bibliothèques"
+      small = createObject("roSGNode", "Font")
+      small.uri = font.uri
+      small.size = 16
+      name.font = small
+    end if
     name.width = 112
     name.horizAlign = "center"
     name.translation = [0, 66]
