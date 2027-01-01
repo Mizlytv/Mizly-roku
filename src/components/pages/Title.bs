@@ -10,6 +10,7 @@ sub init()
   m.shelves.observeField("picked", "onEpisode")
   m.audio = ""
   m.sub_ = ""
+  m.like = invalid
 end sub
 
 sub open()
@@ -46,6 +47,7 @@ sub onItem(e as object)
   paint(m.item)
   actions()
   if m.item.kind = "show" then seasons()
+  if m.fresh and m.item.kind <> "episode" then m.liking = work({do: "like", server: serverOf(m.item.server), id: m.item.id}, "onLike")
   if m.fresh and m.top.args.play = true
     if m.item.kind <> "show" then play(m.item.resume) else if m.does[0] = "next" then playNext()
   end if
@@ -106,9 +108,24 @@ sub actions()
 end sub
 
 sub seasons()
-  m.shelves.shelves = m.item.seasons
+  fill()
   n = nextOne()
   if n <> invalid and m.fresh then m.shelves.jumpToRowItem = [n.row, n.place]
+end sub
+
+' Under the seasons, or right under a film.
+sub onLike(e as object)
+  a = e.getData()
+  if a.items = invalid or a.items.count() = 0 then return
+  m.like = {title: "More like this", items: a.items}
+  fill()
+end sub
+
+sub fill()
+  rows = []
+  if m.item.seasons <> invalid then rows.append(m.item.seasons)
+  if m.like <> invalid then rows.push(m.like)
+  m.shelves.shelves = rows
 end sub
 
 ' The first episode that isn't watched, after the last one that is.
@@ -214,6 +231,10 @@ sub playNext()
 end sub
 
 sub onEpisode()
+  if m.shelves.picked.row >= m.item.seasons.count()
+    m.top.go = {page: "Title", args: {card: m.shelves.picked.card}}
+    return
+  end if
   playEpisode(m.shelves.picked.row, m.shelves.picked.place)
 end sub
 
@@ -234,7 +255,7 @@ end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
   if not press then return false
-  if key = "down" and m.buttons.isInFocusChain() and m.item?.kind = "show"
+  if key = "down" and m.buttons.isInFocusChain() and m.shelves.shelves <> invalid and m.shelves.shelves.count() > 0
     m.shelves.setFocus(true)
     return true
   end if

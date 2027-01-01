@@ -47,6 +47,7 @@ export function jellyfin(name: string, id: string, port: number, has: number[], 
     if (p === "/QuickConnect/Connect") return {Authenticated: quick.done}
     if (p === "/Users/AuthenticateWithQuickConnect") return {AccessToken: "tok", User: {Id: "u1", Name: "sam"}}
     if (p === "/UserViews") return {Items: [{Id: "m", Name: "Movies", CollectionType: "movies"}, {Id: "t", Name: "Shows", CollectionType: "tvshows"}, {Id: "x", Name: "Music", CollectionType: "music"}]}
+    if (p.endsWith("/Similar")) return {Items: [film(6), film(9), show]}
     if (p === "/Genres") return {Items: [{Name: "Comedy"}, {Name: "Drama"}]}
     if (p === "/UserItems/Resume") return {Items: places.map(([i, at]) => film(i, at))}
     if (p.includes("/Images/")) return picture(p.split("/")[2], p.endsWith("Backdrop") || p.split("/")[2].startsWith("e"))
@@ -78,6 +79,7 @@ export function plex(name: string, id: string, port: number, has: number[]) {
     if (p === "/hubs/promoted") return box({Hub: [{title: "Recently Added Films", Metadata: all()}, {title: "Continue Watching", hubIdentifier: "home.continue", Metadata: all().slice(0, 1)}]})
     if (p === "/library/sections/1/all") return box({Metadata: all()})
     if (p === "/hubs/search") return box({Hub: [{type: "movie", Metadata: all().filter(i => i.title.toLowerCase().includes(q.get("query")!.toLowerCase()))}]})
+    if (p.endsWith("/related")) return box({Hub: [{title: "More with somebody", Metadata: all()}, {title: "More like it", Metadata: all().slice(1)}]})
     if (p.startsWith("/library/metadata/")) return box({Metadata: all().filter(i => p.endsWith(i.ratingKey))})
     if (p.startsWith("/photo/")) return picture("f" + Number(/(\d+)\/(thumb|art)/.exec(q.get("url")!)![1]) % 100, q.get("url")!.endsWith("art"))
     if (p.endsWith("/decision")) return box({generalDecisionCode: 1000})

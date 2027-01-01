@@ -40,6 +40,8 @@ function result(a as object) as object
     if isPlex then out.genres = plex.genres(s, a.library, a.kind) else out.genres = emby.genres(s, a.library, a.kind)
   else if a.do = "search"
     if isPlex then out.items = plex.search(s, a.words) else out.items = emby.search(s, a.words)
+  else if a.do = "like"
+    if isPlex then out.items = plex.like(s, a.id) else out.items = emby.like(s, a.id)
   else if a.do = "item"
     if isPlex then out.item = plex.item(s, a.id) else out.item = emby.item(s, a.id)
   else if a.do = "play"

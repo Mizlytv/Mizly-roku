@@ -69,7 +69,7 @@ await press("up", "right", "ok"); await until("watched on the server", () => hea
 
 // A film that's on Plex and both Jellyfins, and starts where they stopped.
 await press("back", "left", "left", "left", "left", "left", "left", "left", "left", "up", "up", "ok"); await sleep(5000); shot("13-home")
-player.film = undefined; await press("ok"); await sleep(3000); shot("14-title"); await press("ok")
+player.film = undefined; await press("ok"); await sleep(3000); shot("14-title"); await press("down"); await sleep(1200); await press("ok"); await until("a page of one like it", () => count("/related") > 1); await sleep(2000); shot("14-like"); await press("back"); await sleep(1500); step("titles like this one"); await press("up", "ok")
 await until("Copper Sky from Plex", () => player.film?.url.includes("9003/library/parts/31/file.mkv")); assert.equal(last("/decision")!.query.get("directPlay"), "1")
 player.says("playing", 1805); await until("Plex to know", () => heard.some(h => h.path === "/:/timeline" && h.query.get("state") === "playing" && h.query.get("ratingKey") === "704")); step("Plex plays the file itself")
 await press("back"); await until("Plex to know it stopped", () => heard.some(h => h.path === "/:/timeline" && h.query.get("state") === "stopped")); await sleep(2000)

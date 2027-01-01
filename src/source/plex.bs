@@ -126,6 +126,22 @@ namespace plex
     return out
   end function
 
+  function like(s as object, id as string) as object
+    out = []
+    seen = {}
+    a = net.one(plex.ask(s, "/library/metadata/" + id + "/related", {count: 14, "includeGuids": 1}))
+    if a?.MediaContainer?.Hub = invalid then return out
+    for each h in a.MediaContainer.Hub
+      for each c in plex.list(s, h.Metadata)
+        if c.id <> id and seen[c.id] = invalid and out.count() < 14
+          seen[c.id] = true
+          out.push(c)
+        end if
+      end for
+    end for
+    return out
+  end function
+
   function search(s as object, words as string) as object
     out = []
     a = net.one(plex.ask(s, "/hubs/search", {query: words, limit: 20, "includeGuids": 1}))
