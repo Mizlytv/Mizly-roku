@@ -6,8 +6,7 @@
     <function name="awake" />
   </interface>
   <children>
-    <Poster id="art" width="1920" height="1080" loadDisplayMode="scaleToZoom" />
-    <Poster uri="pkg:/images/shade.png" width="1920" height="1080" />
+    <Backdrop id="art" />
     <Hero id="hero" translation="[96,88]" lines="4" />
     <Buttons id="buttons" translation="[96,560]" room="1728" />
     <Shelves id="shelves" translation="[84,690]" />

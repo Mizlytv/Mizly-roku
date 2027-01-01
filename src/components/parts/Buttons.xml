@@ -9,6 +9,13 @@
     <field id="room" type="integer" value="1700" />
   </interface>
   <children>
-    <Group id="row" />
+    <Group id="row">
+      <Group id="backs" />
+      <Glide id="glide" />
+      <Group id="words" />
+    </Group>
+    <Animation id="slide" duration="0.16" easeFunction="outCubic">
+      <Vector2DFieldInterpolator id="slideTo" fieldToInterp="row.translation" key="[0,1]" />
+    </Animation>
   </children>
 </component>

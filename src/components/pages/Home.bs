@@ -5,10 +5,11 @@ import "pkg:/source/cards.bs"
 
 sub init()
   m.left = 1
-  for each id in ["art", "hero", "shelves", "note"]
+  for each id in ["art", "hero", "shelves", "note", "calm"]
     m[id] = m.top.findNode(id)
   end for
   m.shelves.observeField("focused", "onFocused")
+  m.calm.observeField("fire", "onCalm")
   m.shelves.observeField("picked", "onPicked")
 end sub
 
@@ -58,7 +59,11 @@ end sub
 sub paint()
   all = []
   for each s in m.global.servers
-    if m.rows[s.id] <> invalid then all.append(m.rows[s.id])
+    if m.rows[s.id] <> invalid
+      for each r in m.rows[s.id]
+        if not hides(s.id, text(r.library)) then all.push(r)
+      end for
+    end if
   end for
   shelves = cards.oneRowEach(all, orderOf())
   now = formatJson(shelves)
@@ -93,7 +98,12 @@ sub onFocused()
   facts = [c.sub, text(c.genre), pick(number(c.runs) > 0, duration(c.runs), "")]
   if c.code <> "" then facts.unshift(c.code)
   m.hero.about = {title: c.title, logo: c.logo, rated: c.rated, line: listed(facts), words: c.overview}
-  m.art.uri = c.art
+  if m.art.uri = "" then onCalm() else m.calm.control = "start"
+end sub
+
+' Only where they stop: not every picture on the way there.
+sub onCalm()
+  m.art.uri = m.shelves.focused.art
 end sub
 
 sub onPicked()

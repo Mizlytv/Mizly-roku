@@ -109,7 +109,7 @@ namespace plex
       if hubs <> invalid
         for each h in hubs
           again = lcase(text(h.hubIdentifier)).inStr("continue") >= 0 or lcase(text(h.hubIdentifier)).inStr("ondeck") >= 0 or lcase(text(h.title)) = "continue watching"
-          if n = 0 or not again then out.push({title: pick(n = 0, tr("Continue Watching"), text(h.title)), wide: n = 0, items: plex.list(s, h.Metadata)})
+          if n = 0 or not again then out.push({title: pick(n = 0, tr("Continue Watching"), text(h.title)), wide: n = 0, library: pick(n = 0, "", text(h.Metadata?[0]?.librarySectionID)), items: plex.list(s, h.Metadata)})
         end for
       end if
     end for

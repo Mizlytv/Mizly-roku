@@ -63,7 +63,7 @@ end sub
 
 ' What this person chose in Settings. All names in lower case, or the Roku doesn't find them back.
 function prefs() as object
-  out = {intro: false, credits: false, follow: true, mbps: 0, audio: "", subs: "", names: true}
+  out = {intro: false, credits: false, follow: true, mbps: 0, back: 0, audio: "", subs: "", names: true, sharp: true, size: 1.0, hidden: []}
   section = createObject("roRegistrySection", "mizly")
   saved = invalid
   if section.exists("prefs") then saved = parseJson(section.read("prefs"))
@@ -78,6 +78,14 @@ sub savePref(name as string, value as dynamic)
   section.write("prefs", formatJson(all))
   section.flush()
 end sub
+
+' Whether they turned this library off.
+function hides(server as string, library as string) as boolean
+  for each h in prefs().hidden
+    if h = server + "/" + library then return true
+  end for
+  return false
+end function
 
 ' Each with the ways that servers write it.
 function languages() as object

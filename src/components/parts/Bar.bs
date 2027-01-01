@@ -6,37 +6,38 @@ sub init()
   font = createObject("roSGNode", "Font")
   font.uri = "pkg:/fonts/Medium.ttf"
   font.size = 28
+  backs = m.top.createChild("Group")
+  m.glide = m.top.createChild("Glide")
   x = 0
   for n = 0 to 4
-    g = m.top.createChild("Group")
-    back = g.createChild("Poster")
+    back = backs.createChild("Poster")
     back.uri = "pkg:/images/pill.9.png"
     back.height = 66
     if words[n] = ""
-      ink = g.createChild("Poster")
+      ink = m.top.createChild("Poster")
       ink.uri = "pkg:/images/" + lcase(m.names[n]) + ".png"
       ink.width = 38
       ink.height = 38
-      ink.translation = [14, 14]
       back.width = 66
     else
-      ink = g.createChild("Label")
+      ink = m.top.createChild("Label")
       ink.font = font
       ink.text = words[n]
       ink.height = 66
       ink.vertAlign = "center"
-      ink.translation = [32, 0]
       back.width = ink.boundingRect().width + 64
     end if
-    m.items.push({group: g, back: back, ink: ink, icon: words[n] = "", x: x})
+    m.items.push({back: back, ink: ink, icon: words[n] = "", x: x})
     x += back.width + 10
   end for
   ' All but the last one in the middle, and Settings at the right.
   start = (1920 - m.items[4].x + 10) / 2
-  for n = 0 to 3
-    m.items[n].group.translation = [start + m.items[n].x, 43]
+  m.items[4].x = 1758 - start
+  for each i in m.items
+    i.x += start
+    i.back.translation = [i.x, 43]
+    if i.icon then i.ink.translation = [i.x + 14, 57] else i.ink.translation = [i.x + 32, 43]
   end for
-  m.items[4].group.translation = [1758, 43]
   m.at = 1
   m.top.focusable = true
   m.top.observeField("focusedChild", "onFocus")
@@ -59,11 +60,13 @@ sub paint()
     on_ = here and n = m.at
     i.back.opacity = 0
     if m.names[n] = m.top.page then i.back.opacity = 0.2
-    if on_ then i.back.opacity = 1
     ink = "0xFFFFFFFF"
     if on_ then ink = "0x101012FF"
     if i.icon then i.ink.blendColor = ink else i.ink.color = ink
   end for
+  i = m.items[m.at]
+  m.glide.shown = here
+  m.glide.to = [i.x, 43, i.back.width]
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean

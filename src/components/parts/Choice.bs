@@ -19,9 +19,12 @@ sub onContent()
 end sub
 
 sub paint()
-  on_ = m.top.itemHasFocus and m.top.gridHasFocus
-  m.back.opacity = 0.1
-  if on_ then m.back.opacity = 1
+  ' While the list moves, nothing has the focus yet. So it goes by how near it is.
+  near = m.top.focusPercent
+  if m.top.itemHasFocus then near = 1
+  if not m.top.gridHasFocus then near = 0
+  on_ = near > 0.5
+  m.back.opacity = 0.1 + 0.9 * near
   ink = "0xFFFFFFFF"
   if on_ then ink = "0x101012FF"
   m.name.color = ink

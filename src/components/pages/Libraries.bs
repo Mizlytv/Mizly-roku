@@ -20,6 +20,11 @@ sub init()
   m.grid.observeField("itemFocused", "onFocused")
   m.grid.observeField("itemSelected", "onPicked")
   m.found = []
+  k = m.global.look.size
+  wide = cint(210 * k)
+  m.grid.numColumns = cint(7 / k - 0.3)
+  m.grid.itemSize = [wide, cint(315 * k) + 76]
+  m.grid.itemSpacing = [(1728 - m.grid.numColumns * wide) / (m.grid.numColumns - 1), 32]
 end sub
 
 sub open()
@@ -45,7 +50,7 @@ sub onLibraries(e as object)
   for each s in m.global.servers
     if m.by[s.id] <> invalid
       for each l in m.by[s.id]
-        if l.kind <> m.top.args.kind then continue for
+        if l.kind <> m.top.args.kind or hides(l.server, l.id) then continue for
         m.found.push(l)
         names.push(l.title + pick(m.global.servers.count() > 1, "  ·  " + l.serverName, ""))
       end for

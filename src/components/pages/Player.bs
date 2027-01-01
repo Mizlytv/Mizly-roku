@@ -49,6 +49,7 @@ sub onPlay(e as object)
   m.now.audio = a.audio
   m.now.sub_ = pick(a.sub_ = "", "off", a.sub_)
   if m.now.start < 0 then m.now.start = a.item.resume
+  if m.now.start > 0 and m.now.start = a.item.resume then m.now.start = pick(m.now.start > m.prefs.back, m.now.start - m.prefs.back, 0)
   c = createObject("roSGNode", "ContentNode")
   c.url = m.play.url
   c.streamFormat = m.play.format

@@ -21,7 +21,6 @@
     <message><source>That didn't work</source><translation>Das hat nicht geklappt</translation></message>
     <message><source>Settings</source><translation>Einstellungen</translation></message>
     <message><source>Media servers</source><translation>Medienserver</translation></message>
-    <message><source>Not made by or connected to Plex, Jellyfin, Emby or Silo</source><translation>Nicht von Plex, Jellyfin, Emby oder Silo und nicht mit ihnen verbunden</translation></message>
     <message><source>Put it first</source><translation>An die erste Stelle</translation></message>
     <message><source>Remove it</source><translation>Entfernen</translation></message>
     <message><source>Home</source><translation>Startseite</translation></message>
@@ -118,5 +117,17 @@
     <message><source>Japanese</source><translation>Japanisch</translation></message>
     <message><source>Korean</source><translation>Koreanisch</translation></message>
     <message><source>Chinese</source><translation>Chinesisch</translation></message>
+    <message><source>^1 seconds</source><translation>^1 Sekunden</translation></message>
+    <message><source>Rewind when you resume</source><translation>Beim Fortsetzen zurückspulen</translation></message>
+    <message><source>To get back into the story</source><translation>Um wieder in die Geschichte zu kommen</translation></message>
+    <message><source>Poster size</source><translation>Postergröße</translation></message>
+    <message><source>Small</source><translation>Klein</translation></message>
+    <message><source>Normal</source><translation>Normal</translation></message>
+    <message><source>Large</source><translation>Groß</translation></message>
+    <message><source>Quality on posters</source><translation>Qualität auf den Postern</translation></message>
+    <message><source>Such as 4K, in the corner</source><translation>Zum Beispiel 4K, in der Ecke</translation></message>
+    <message><source>Libraries</source><translation>Bibliotheken</translation></message>
+    <message><source>Hidden</source><translation>Ausgeblendet</translation></message>
+    <message><source>Shown</source><translation>Sichtbar</translation></message>
   </context>
 </TS>

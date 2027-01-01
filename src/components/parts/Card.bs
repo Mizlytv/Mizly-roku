@@ -52,14 +52,14 @@ sub onContent()
     say(m.sub, line)
     say(m.name, c.title)
   end if
-  m.title.visible = m.global.names or m.top.itemContent.episodes = true
+  m.title.visible = m.global.look.names or m.top.itemContent.episodes = true
   m.sub.visible = m.title.visible
   m.track.visible = c.percent > 0 and not c.seen
   m.done.visible = m.track.visible
   m.done.width = m.top.width * c.percent / 100
   m.seen.visible = c.seen
   m.sharp.width = 0
-  m.sharp.text = text(c.sharp)
+  m.sharp.text = pick(m.global.look.sharp, text(c.sharp), "")
   m.tag.visible = m.sharp.text <> ""
   room = m.sharp.boundingRect().width + 20
   m.sharp.width = room

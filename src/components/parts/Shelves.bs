@@ -24,12 +24,13 @@ end sub
 sub onShelves()
   root = createObject("roSGNode", "ContentNode")
   sizes = []
+  k = m.global.look.size
   heights = []
   for each s in m.top.shelves
     row = root.createChild("ContentNode")
     row.title = s.title
-    size = [210, 391]
-    if s.wide = true then size = [380, 290]
+    size = [cint(210 * k), cint(315 * k) + 76]
+    if s.wide = true then size = [cint(380 * k), cint(214 * k) + 76]
     sizes.push(size)
     heights.push(size[1])
     for each c in s.items

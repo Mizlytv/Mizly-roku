@@ -7,9 +7,10 @@ sub init()
   m.tabs = m.top.findNode("tabs")
   m.tabs.observeField("moved", "onTab")
   m.tabs.observeField("picked", "onTab")
-  m.top.findNode("about").text = "Mizly " + createObject("roAppInfo").getVersion() + "  ·  mizly.org  ·  " + tr("Not made by or connected to Plex, Jellyfin, Emby or Silo")
+  m.top.findNode("about").text = "Mizly " + createObject("roAppInfo").getVersion() + "  ·  mizly.org"
   m.top.findNode("title").text = tr("Settings")
-  m.tabs.items = [tr("Playback"), tr("Audio and subtitles"), tr("Appearance"), tr("Media servers")]
+  m.tabs.items = [tr("Playback"), tr("Audio and subtitles"), tr("Appearance"), tr("Libraries"), tr("Media servers")]
+  m.libraries = []
 end sub
 
 sub open()
@@ -17,12 +18,19 @@ sub open()
 end sub
 
 sub awake()
+  m.global.look = prefs()
   fill()
   m.list.setFocus(true)
 end sub
 
 sub onTab()
   m.tabs.chosen = m.tabs.at
+  if m.tabs.at = 3 and m.asking = invalid
+    m.asking = []
+    for each s in m.global.servers
+      m.asking.push(work({do: "libraries", server: s}, "onLibraries"))
+    end for
+  end if
   fill()
   m.list.jumpToItem = 0
 end sub
@@ -34,10 +42,15 @@ function lines() as object
     for each n in [40, 20, 12, 8, 4, 2]
       speeds.push([n, with_("Up to ^1 Mbps", n.toStr())])
     end for
+    backs = [[0, tr("Off")]]
+    for each n in [5, 10, 20, 30]
+      backs.push([n, with_("^1 seconds", n.toStr())])
+    end for
     return [
       {key: "intro", name: tr("Skip intros automatically"), how: tr("When your server knows where they are")}
       {key: "credits", name: tr("Skip credits automatically"), how: tr("When your server knows where they are")}
       {key: "follow", name: tr("Play the next episode automatically"), how: ""}
+      {key: "back", name: tr("Rewind when you resume"), how: tr("To get back into the story"), options: backs}
       {key: "mbps", name: tr("Video quality"), how: tr("Choose a lower one if videos keep stopping to load"), options: speeds}
     ]
   else if m.tabs.at = 1
@@ -52,7 +65,17 @@ function lines() as object
       {key: "subs", name: tr("Subtitles"), how: tr("When a title has them"), options: read}
     ]
   else if m.tabs.at = 2
-    return [{key: "names", name: tr("Titles under posters"), how: ""}]
+    return [
+      {key: "size", name: tr("Poster size"), how: "", options: [[0.85, tr("Small")], [1, tr("Normal")], [1.2, tr("Large")]]}
+      {key: "names", name: tr("Titles under posters"), how: ""}
+      {key: "sharp", name: tr("Quality on posters"), how: tr("Such as 4K, in the corner")}
+    ]
+  else if m.tabs.at = 3
+    out = []
+    for each l in m.libraries
+      out.push({library: l.server + "/" + l.id, name: l.title, how: l.serverName, value: pick(hides(l.server, l.id), tr("Hidden"), tr("Shown"))})
+    end for
+    return out
   end if
   out = []
   for each s in m.global.servers
@@ -61,6 +84,12 @@ function lines() as object
   out.push({name: tr("Add a server"), how: "", value: ""})
   return out
 end function
+
+sub onLibraries(e as object)
+  a = e.getData()
+  if a.libraries <> invalid then m.libraries.append(a.libraries)
+  if m.tabs.at = 3 then fill()
+end sub
 
 sub fill()
   root = createObject("roSGNode", "ContentNode")
@@ -99,7 +128,14 @@ sub onPicked()
     p.setFocus(true)
   else if l.key <> invalid
     savePref(l.key, not prefs()[l.key])
-    if l.key = "names" then m.global.names = prefs().names
+    awake()
+  else if l.library <> invalid
+    left_ = []
+    for each h in prefs().hidden
+      if h <> l.library then left_.push(h)
+    end for
+    if left_.count() = prefs().hidden.count() then left_.push(l.library)
+    savePref("hidden", left_)
     awake()
   else if m.at = m.global.servers.count()
     m.top.go = {page: "Add", args: {}}
@@ -139,7 +175,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
     m.tabs.setFocus(true)
     return true
   end if
-  if key = "down" and m.tabs.isInFocusChain()
+  if key = "down" and m.tabs.isInFocusChain() and m.lines.count() > 0
     m.list.setFocus(true)
     return true
   end if

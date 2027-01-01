@@ -21,7 +21,6 @@
     <message><source>That didn't work</source><translation>Não funcionou</translation></message>
     <message><source>Settings</source><translation>Ajustes</translation></message>
     <message><source>Media servers</source><translation>Servidores de mídia</translation></message>
-    <message><source>Not made by or connected to Plex, Jellyfin, Emby or Silo</source><translation>Não é feito por Plex, Jellyfin, Emby ou Silo nem ligado a eles</translation></message>
     <message><source>Put it first</source><translation>Colocar em primeiro</translation></message>
     <message><source>Remove it</source><translation>Remover</translation></message>
     <message><source>Home</source><translation>Início</translation></message>
@@ -118,5 +117,17 @@
     <message><source>Japanese</source><translation>Japonês</translation></message>
     <message><source>Korean</source><translation>Coreano</translation></message>
     <message><source>Chinese</source><translation>Chinês</translation></message>
+    <message><source>^1 seconds</source><translation>^1 segundos</translation></message>
+    <message><source>Rewind when you resume</source><translation>Voltar ao retomar</translation></message>
+    <message><source>To get back into the story</source><translation>Para voltar à história</translation></message>
+    <message><source>Poster size</source><translation>Tamanho dos pôsteres</translation></message>
+    <message><source>Small</source><translation>Pequeno</translation></message>
+    <message><source>Normal</source><translation>Normal</translation></message>
+    <message><source>Large</source><translation>Grande</translation></message>
+    <message><source>Quality on posters</source><translation>Qualidade nos pôsteres</translation></message>
+    <message><source>Such as 4K, in the corner</source><translation>Como 4K, no canto</translation></message>
+    <message><source>Libraries</source><translation>Bibliotecas</translation></message>
+    <message><source>Hidden</source><translation>Oculta</translation></message>
+    <message><source>Shown</source><translation>Visível</translation></message>
   </context>
 </TS>

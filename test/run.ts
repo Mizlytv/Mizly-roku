@@ -37,7 +37,7 @@ assert.equal(last("/pins/2")!.query.get("code"), LONG); step("Plex with a code")
 
 const add = async (port: number, ups: number) => {
   await press("up", "up", ...Array(4).fill("right"), "ok"); await sleep(1500)
-  await press("up", "right", "right", "right", ...Array(ups + 1).fill("down"), "ok"); await sleep(1500)
+  await press("up", ...Array(4).fill("right"), ...Array(ups + 1).fill("down"), "ok"); await sleep(1500)
   await press("down", "ok"); await sleep(4000)
   await type("127.0.0.1:" + port); await press("down", "down", "down", "down", "ok")
 }
@@ -82,9 +82,10 @@ await sleep(1500); await press("right", "ok"); await until("a favorite on the se
 
 // Settings, from Home: skip intros by themselves, a lower quality, and English subtitles.
 await press("back", "back"); await sleep(3000); await press("up", "up", ...Array(4).fill("right"), "ok"); await sleep(1500); shot("17-settings")
-await press("ok", "down", "down", "down", "ok"); await sleep(1000); await press("down", "down", "down", "ok"); await sleep(1000); shot("17-chosen")
-await press("up", "up", "up", "up", "right", "down", "down", "ok"); await sleep(1000); shot("17-languages"); await press("down", "ok"); await sleep(1000); shot("17-subtitles")
-await press("up", "up", "right", "down", "ok"); await sleep(700); shot("17-names"); await press("ok", "up", "right"); await sleep(700); shot("17-servers")
+await press("ok", ...Array(4).fill("down"), "ok"); await sleep(1000); await press("down", "down", "down", "ok"); await sleep(1000); shot("17-chosen")
+await press(...Array(5).fill("up"), "right", "down", "down", "ok"); await sleep(1000); shot("17-languages"); await press("down", "ok"); await sleep(1000); shot("17-subtitles")
+await press("up", "up", "right", "down", "ok"); await sleep(700); await press("down", "ok"); await sleep(700); shot("17-appearance")
+await press("up", "right"); await sleep(1500); await press("down", "ok"); await sleep(700); shot("17-libraries"); await press("ok", "up", "right"); await sleep(700); shot("17-servers")
 await press("up", "left", "left", "left", "ok"); await sleep(4000); step("settings")
 
 // A film that's on Plex and both Jellyfins, and starts where they stopped.

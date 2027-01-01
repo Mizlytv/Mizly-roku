@@ -104,7 +104,7 @@ namespace emby
     answers = net.all(asked)
     out = [{title: tr("Continue Watching"), wide: true, items: emby.list(s, answers[0].data)}, {title: tr("Favorites"), wide: false, items: emby.list(s, answers[1].data)}]
     for n = 0 to mine.count() - 1
-      out.push({title: with_("Recently Added in ^1", mine[n].title), wide: false, items: emby.list(s, answers[n + 2].data)})
+      out.push({title: with_("Recently Added in ^1", mine[n].title), library: mine[n].id, wide: false, items: emby.list(s, answers[n + 2].data)})
     end for
     return out
   end function
