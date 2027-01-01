@@ -8,6 +8,6 @@
   <script type="text/brighterscript" uri="pkg:/source/scene.bs" />
   <children>
     <Group id="pages" />
-    <Rail id="rail" visible="false" />
+    <Bar id="bar" visible="false" />
   </children>
 </component>

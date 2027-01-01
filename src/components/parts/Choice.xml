@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="Choice" extends="Group">
+  <interface>
+    <field id="itemContent" type="node" onChange="onContent" />
+    <field id="width" type="float" />
+    <field id="height" type="float" />
+    <field id="itemHasFocus" type="boolean" onChange="paint" />
+    <field id="gridHasFocus" type="boolean" onChange="paint" />
+  </interface>
+  <children>
+    <Poster id="back" uri="pkg:/images/box.9.png" width="920" height="104" />
+    <Poster id="tile" uri="pkg:/images/box.9.png" width="68" height="68" translation="[18,18]" />
+    <Label id="letter" width="68" height="68" translation="[18,18]" horizAlign="center" vertAlign="center" color="0xFFFFFFFF"><Font role="font" uri="pkg:/fonts/Bold.ttf" size="34" /></Label>
+    <Label id="name" width="740" translation="[110,18]"><Font role="font" uri="pkg:/fonts/Bold.ttf" size="30" /></Label>
+    <Label id="how" width="740" translation="[110,56]"><Font role="font" uri="pkg:/fonts/Regular.ttf" size="23" /></Label>
+    <Poster id="chevron" uri="pkg:/images/chevron.png" width="32" height="32" translation="[868,36]" />
+  </children>
+</component>

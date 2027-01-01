@@ -8,10 +8,7 @@
   <children>
     <Poster id="art" width="1920" height="1080" loadDisplayMode="scaleToZoom" />
     <Poster uri="pkg:/images/shade.png" width="1920" height="1080" />
-    <Label id="over" translation="[96,96]" width="1100" color="0xFFFFFFB3"><Font role="font" uri="pkg:/fonts/Medium.ttf" size="28" /></Label>
-    <Label id="title" translation="[96,140]" width="1100" maxLines="2" wrap="true" lineSpacing="0" color="0xFFFFFFFF"><Font role="font" uri="pkg:/fonts/Bold.ttf" size="72" /></Label>
-    <Label id="line" translation="[96,320]" width="1300" color="0xFFFFFFCC"><Font role="font" uri="pkg:/fonts/Medium.ttf" size="28" /></Label>
-    <Label id="words" translation="[96,372]" width="1000" maxLines="4" wrap="true" lineSpacing="4" color="0xFFFFFFB3"><Font role="font" uri="pkg:/fonts/Regular.ttf" size="28" /></Label>
+    <Hero id="hero" translation="[96,88]" lines="4" />
     <Buttons id="buttons" translation="[96,560]" room="1728" />
     <Shelves id="shelves" translation="[84,690]" />
   </children>

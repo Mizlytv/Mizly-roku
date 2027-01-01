@@ -5,7 +5,7 @@ import "pkg:/source/cards.bs"
 
 sub init()
   m.left = 1
-  for each id in ["art", "title", "line", "words", "shelves", "note"]
+  for each id in ["art", "hero", "shelves", "note"]
     m[id] = m.top.findNode(id)
   end for
   m.shelves.observeField("focused", "onFocused")
@@ -90,14 +90,9 @@ end sub
 
 sub onFocused()
   c = m.shelves.focused
-  say(m.title, c.title)
-  line = c.sub
-  if c.code <> "" then line = c.code + "  " + c.sub
-  say(m.line, line)
-  say(m.words, c.overview)
-  low = m.title.boundingRect().height
-  m.line.translation = [176, 166 + low]
-  m.words.translation = [176, 212 + low]
+  facts = [c.sub, text(c.genre), pick(number(c.runs) > 0, duration(c.runs), "")]
+  if c.code <> "" then facts.unshift(c.code)
+  m.hero.about = {title: c.title, logo: c.logo, rated: c.rated, line: listed(facts), words: c.overview}
   m.art.uri = c.art
 end sub
 

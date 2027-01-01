@@ -157,6 +157,15 @@ function seasonsOf(items as object, raw as dynamic, field as string) as object
   return out
 end function
 
+' What isn't empty, next to each other.
+function listed(parts as object) as string
+  out = []
+  for each p in parts
+    if p <> "" then out.push(p)
+  end for
+  return out.join("  ·  ")
+end function
+
 ' "1 h 52 min"
 function duration(seconds as dynamic) as string
   minutes = cint(number(seconds) / 60)

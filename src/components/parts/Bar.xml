@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="Bar" extends="Group">
+  <interface>
+    <field id="page" type="string" onChange="paint" />
+    <field id="picked" type="string" alwaysNotify="true" />
+  </interface>
+  <children>
+    <Poster uri="pkg:/images/logo.png" translation="[96,48]" width="56" height="56" />
+    <Label text="Mizly" translation="[168,48]" height="56" vertAlign="center" color="0xFFFFFFFF"><Font role="font" uri="pkg:/fonts/Bold.ttf" size="38" /></Label>
+  </children>
+</component>

@@ -60,6 +60,14 @@ namespace plex
     c.poster = plex.picture(s, "/library/metadata/" + from + "/thumb", 330, 495)
     c.wide = plex.picture(s, "/library/metadata/" + from + "/art", 600, 338)
     c.art = plex.picture(s, "/library/metadata/" + from + "/art", 1280, 720)
+    c.rated = text(it.contentRating)
+    c.genre = text(it.Genre?[0]?.tag)
+    c.runs = number(it.duration) / 1000
+    if it.Image <> invalid
+      for each i in it.Image
+        if i.type = "clearLogo" then c.logo = s.url + "/photo/:/transcode?" + net.query({width: 640, height: 160, "minSize": 0, upscale: 0, url: i.url, format: "png", "X-Plex-Token": s.token})
+      end for
+    end if
     all = [text(it["guid"])] ' Plex sends both spellings
     if type(it["Guid"]) = "roArray"
       for each g in it["Guid"]
@@ -100,7 +108,7 @@ namespace plex
       hubs = answers[n].data?.MediaContainer?.Hub
       if hubs <> invalid
         for each h in hubs
-          again = lcase(text(h.hubIdentifier)).inStr("continue") >= 0 or lcase(text(h.title)) = "continue watching"
+          again = lcase(text(h.hubIdentifier)).inStr("continue") >= 0 or lcase(text(h.hubIdentifier)).inStr("ondeck") >= 0 or lcase(text(h.title)) = "continue watching"
           if n = 0 or not again then out.push({title: pick(n = 0, tr("Continue Watching"), text(h.title)), wide: n = 0, items: plex.list(s, h.Metadata)})
         end for
       end if

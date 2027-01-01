@@ -16,6 +16,9 @@ sub onSize()
     n.width = w
     n.height = h
   end for
+  m.corners.width = w + 2 ' a hair larger, or the picture looks out from under the rounded corners
+  m.corners.height = h + 2
+  m.corners.translation = [-1, -1]
   m.name.width = w - 24
   m.name.height = h
   m.name.translation = [12, 0]

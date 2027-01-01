@@ -6,17 +6,32 @@
     <function name="awake" />
   </interface>
   <children>
-    <Label id="title" translation="[176,110]" width="1500" color="0xFFFFFFFF"><Font role="font" uri="pkg:/fonts/Bold.ttf" size="60" /></Label>
-    <Label id="words" translation="[176,200]" width="1300" wrap="true" lineSpacing="4" color="0xFFFFFFB3"><Font role="font" uri="pkg:/fonts/Regular.ttf" size="30" /></Label>
-    <LabelList id="list" translation="[176,320]" itemSize="[900,76]" numRows="8" itemSpacing="[0,12]" textHorizAlign="left" color="0xFFFFFFE6" focusedColor="0x101012FF" focusBitmapUri="pkg:/images/box.9.png" vertFocusAnimationStyle="floatingFocus">
-      <Font role="font" uri="pkg:/fonts/Medium.ttf" size="30" />
-      <Font role="focusedFont" uri="pkg:/fonts/Medium.ttf" size="30" />
-    </LabelList>
+    <Poster uri="pkg:/images/sky.jpg" width="1920" height="1080" />
+    <Poster uri="pkg:/images/logo.png" translation="[96,70]" width="56" height="56" />
+    <Label text="Mizly" translation="[168,70]" height="56" vertAlign="center" color="0xFFFFFFFF"><Font role="font" uri="pkg:/fonts/Bold.ttf" size="38" /></Label>
+    <Label id="title" translation="[96,180]" width="1500" color="0xFFFFFFFF"><Font role="font" uri="pkg:/fonts/Bold.ttf" size="76" /></Label>
+    <Label id="words" translation="[96,286]" width="1100" maxLines="3" wrap="true" lineSpacing="4" color="0xFFFFFFD9"><Font role="font" uri="pkg:/fonts/Regular.ttf" size="30" /></Label>
+    <Group id="start">
+      <MarkupGrid id="list" itemComponentName="Choice" translation="[96,400]" itemSize="[920,104]" itemSpacing="[0,14]" numColumns="1" numRows="5" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" />
+      <Group translation="[1264,440]">
+        <Poster uri="pkg:/images/box.9.png" width="560" height="400" opacity="0.14" />
+        <Poster uri="pkg:/images/line.9.png" width="560" height="400" opacity="0.35" />
+        <Poster uri="pkg:/images/pill.9.png" width="96" height="96" translation="[232,44]" opacity="0.18" />
+        <Poster uri="pkg:/images/phone.png" width="48" height="48" translation="[256,68]" />
+        <Label id="phone" width="480" translation="[40,168]" horizAlign="center" wrap="true" maxLines="2" color="0xFFFFFFFF"><Font role="font" uri="pkg:/fonts/Bold.ttf" size="34" /></Label>
+        <Label id="phoneHow" width="480" translation="[40,226]" horizAlign="center" wrap="true" maxLines="4" lineSpacing="4" color="0xFFFFFFD9"><Font role="font" uri="pkg:/fonts/Regular.ttf" size="26" /></Label>
+      </Group>
+    </Group>
     <Group id="code" visible="false">
-      <Label id="number" translation="[176,420]" width="1500" color="0xFFFFFFFF"><Font role="font" uri="pkg:/fonts/Bold.ttf" size="150" /></Label>
-      <Label id="wait" translation="[176,640]" width="1300" color="0xFFFFFF99"><Font role="font" uri="pkg:/fonts/Regular.ttf" size="28" /></Label>
-      <Group id="qr" translation="[1260,400]" visible="false"><Rectangle width="424" height="424" color="0xFFFFFFFF" /><Group id="squares" translation="[32,32]" /></Group>
-      <Buttons id="other" translation="[176,740]" />
+      <Label id="place" translation="[96,424]" width="1100" color="0xFFFFFFFF"><Font role="font" uri="pkg:/fonts/Bold.ttf" size="64" /></Label>
+      <Label id="number" translation="[96,500]" width="1100" color="0xFFFFFFFF"><Font role="font" uri="pkg:/fonts/Bold.ttf" size="170" /></Label>
+      <Label id="wait" translation="[96,736]" width="1100" color="0xFFFFFFB3"><Font role="font" uri="pkg:/fonts/Regular.ttf" size="28" /></Label>
+      <Group id="qr" translation="[1304,352]" visible="false">
+        <Poster uri="pkg:/images/box.9.png" width="472" height="472" />
+        <Group id="squares" translation="[56,56]" />
+        <Label id="scan" translation="[0,496]" width="472" horizAlign="center" color="0xFFFFFFFF"><Font role="font" uri="pkg:/fonts/Medium.ttf" size="28" /></Label>
+      </Group>
+      <Buttons id="other" translation="[96,820]" room="1100" />
     </Group>
   </children>
 </component>

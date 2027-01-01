@@ -33,7 +33,7 @@ sub open()
 end sub
 
 sub awake()
-  if m.grid.content <> invalid and m.grid.content.getChildCount() > 0 and m.came = true then m.grid.setFocus(true) else m.tabs.setFocus(true)
+  if m.grid.content <> invalid and m.grid.content.getChildCount() > 0 and m.came = true then m.grid.setFocus(true) else pick(m.tabs.visible, m.tabs, m.tools).setFocus(true)
 end sub
 
 sub onLibraries(e as object)
@@ -45,12 +45,20 @@ sub onLibraries(e as object)
   for each s in m.global.servers
     if m.by[s.id] <> invalid
       for each l in m.by[s.id]
+        if l.kind <> m.top.args.kind then continue for
         m.found.push(l)
         names.push(l.title + pick(m.global.servers.count() > 1, "  ·  " + l.serverName, ""))
       end for
     end if
   end for
   m.tabs.items = names
+  m.tabs.visible = names.count() <> 1 ' nothing to choose
+  high = 86
+  if m.tabs.visible then high = 0
+  m.tools.translation = [96, 236 - high]
+  m.grid.translation = [96, 346 - high]
+  m.note.translation = [96, 370 - high]
+  if not m.tabs.visible and m.tabs.isInFocusChain() then m.tools.setFocus(true)
   m.note.text = pick(names.count() = 0, tr("No libraries with movies or shows."), "")
   if names.count() > 0 then openLibrary(0)
 end sub
@@ -196,7 +204,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
     m.tools.setFocus(true)
     return true
   end if
-  if key = "up" and m.tools.isInFocusChain()
+  if key = "up" and m.tools.isInFocusChain() and m.tabs.visible
     m.tabs.setFocus(true)
     return true
   end if

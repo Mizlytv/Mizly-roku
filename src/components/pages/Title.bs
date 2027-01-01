@@ -3,7 +3,7 @@ import "pkg:/source/util.bs"
 import "pkg:/source/scene.bs"
 
 sub init()
-  for each id in ["art", "over", "title", "line", "words", "buttons", "shelves"]
+  for each id in ["art", "hero", "buttons", "shelves"]
     m[id] = m.top.findNode(id)
   end for
   m.buttons.observeField("picked", "onButton")
@@ -39,7 +39,10 @@ sub onItem(e as object)
       m.copy++
       load()
     else if m.item = invalid
-      say(m.words, a.error)
+      about = m.hero.about
+      if about = invalid then about = {}
+      about.words = a.error
+      m.hero.about = about
     end if
     return
   end if
@@ -55,17 +58,9 @@ sub onItem(e as object)
 end sub
 
 sub paint(c as object)
-  say(m.title, pick(c.kind = "episode", c.sub, c.title))
-  say(m.over, pick(c.kind = "episode", c.title + "  ·  " + c.code, ""))
-  parts = []
-  for each p in [text(c.year, pick(c.kind = "episode", "", c.sub)), text(c.rated), pick(number(c.length) > 0, duration(c.length), ""), text(c.file), text(c.serverName)]
-    if p <> "" then parts.push(p)
-  end for
-  say(m.line, parts.join("  ·  "))
-  say(m.words, c.overview)
-  low = 156 + m.title.boundingRect().height
-  m.line.translation = [96, low]
-  m.words.translation = [96, low + 48]
+  part = c.kind = "episode"
+  facts = [text(c.year, pick(part, "", c.sub)), pick(part, "", text(c.genre)), pick(number(c.length) > 0, duration(c.length), ""), text(c.file), text(c.serverName)]
+  m.hero.about = {over: pick(part, c.title + "  ·  " + c.code, ""), title: pick(part, c.sub, c.title), logo: pick(part, "", text(c.logo)), rated: c.rated, line: listed(facts), words: c.overview}
   if m.art.uri <> c.art then m.art.uri = c.art
 end sub
 

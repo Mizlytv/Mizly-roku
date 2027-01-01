@@ -6,21 +6,16 @@
     <message><source>Add a server</source><translation>Ajouter un serveur</translation></message>
     <message><source>Your Plex, Jellyfin, Emby and Silo in one place. Which one do you want to add first?</source><translation>Vos Plex, Jellyfin, Emby et Silo au même endroit. Lequel voulez-vous ajouter en premier ?</translation></message>
     <message><source>Which one do you want to add?</source><translation>Lequel voulez-vous ajouter ?</translation></message>
-    <message><source>found on your network</source><translation>trouvé sur votre réseau</translation></message>
     <message><source>Address of your server</source><translation>Adresse de votre serveur</translation></message>
     <message><source>For example 192.168.1.20:8096 or media.example.com</source><translation>Par exemple 192.168.1.20:8096 ou media.example.com</translation></message>
     <message><source>Continue</source><translation>Continuer</translation></message>
     <message><source>Cancel</source><translation>Annuler</translation></message>
     <message><source>Looking for it…</source><translation>Recherche…</translation></message>
-    <message><source>Approve this code</source><translation>Approuvez ce code</translation></message>
-    <message><source>In Jellyfin, on a phone or computer where you're signed in, open your profile and choose Quick Connect. Then enter this code.</source><translation>Dans Jellyfin, sur un téléphone ou un ordinateur où vous êtes connecté, ouvrez votre profil et choisissez Quick Connect. Saisissez ensuite ce code.</translation></message>
     <message><source>Use a password</source><translation>Utiliser un mot de passe</translation></message>
     <message><source>Username on ^1</source><translation>Nom d'utilisateur sur ^1</translation></message>
     <message><source>Password of ^1</source><translation>Mot de passe de ^1</translation></message>
     <message><source>Leave it empty if there is none.</source><translation>Laissez vide s'il n'y en a pas.</translation></message>
     <message><source>Signing in…</source><translation>Connexion…</translation></message>
-    <message><source>On a phone or computer, open plex.tv/link and enter this code.</source><translation>Sur un téléphone ou un ordinateur, ouvrez plex.tv/link et saisissez ce code.</translation></message>
-    <message><source>Scan this with your phone and approve Mizly. Or open plex.tv/link and enter the code.</source><translation>Scannez ceci avec votre téléphone et approuvez Mizly. Ou ouvrez plex.tv/link et saisissez le code.</translation></message>
     <message><source>Link your Plex</source><translation>Associer votre Plex</translation></message>
     <message><source>Waiting for you…</source><translation>En attente…</translation></message>
     <message><source>That didn't work</source><translation>Ça n'a pas marché</translation></message>
@@ -31,7 +26,6 @@
     <message><source>Put it first</source><translation>Le mettre en premier</translation></message>
     <message><source>Remove it</source><translation>Le retirer</translation></message>
     <message><source>Home</source><translation>Accueil</translation></message>
-    <message><source>Libraries</source><translation>Bibliothèques</translation></message>
     <message><source>Search</source><translation>Recherche</translation></message>
     <message><source>Loading…</source><translation>Chargement…</translation></message>
     <message><source>Your servers have no movies or shows yet.</source><translation>Vos serveurs n'ont pas encore de films ni de séries.</translation></message>
@@ -93,5 +87,16 @@
     <message><source>^1 didn't accept that username and password.</source><translation>^1 n'a pas accepté ce nom d'utilisateur et ce mot de passe.</translation></message>
     <message><source>This server only answers without https, so others could read your password on the way. If that's fine, type http:// in front of the address.</source><translation>Ce serveur ne répond que sans https, et d'autres pourraient lire votre mot de passe en chemin. Si cela vous convient, saisissez http:// devant l'adresse.</translation></message>
     <message><source>Media server</source><translation>Serveur multimédia</translation></message>
+    <message><source>Movies</source><translation>Films</translation></message>
+    <message><source>Shows</source><translation>Séries</translation></message>
+    <message><source>Type on your phone</source><translation>Écrivez avec votre cellulaire</translation></message>
+    <message><source>Whenever there is something to type, the keyboard in the Roku app on your phone works too.</source><translation>Quand il y a quelque chose à écrire, le clavier de l’appli Roku sur votre téléphone marche aussi.</translation></message>
+    <message><source>Or scan this with your phone</source><translation>Ou scannez ceci avec votre téléphone</translation></message>
+    <message><source>On your network</source><translation>Sur votre réseau</translation></message>
+    <message><source>Approve a code on your phone</source><translation>Approuvez un code sur votre téléphone</translation></message>
+    <message><source>With a code or a password</source><translation>Avec un code ou un mot de passe</translation></message>
+    <message><source>With your username and password</source><translation>Avec votre nom d’utilisateur et mot de passe</translation></message>
+    <message><source>Open this page on your phone or computer, and enter the code.</source><translation>Ouvrez cette page sur votre téléphone ou ordinateur et entrez le code.</translation></message>
+    <message><source>Link your Jellyfin</source><translation>Associer votre Jellyfin</translation></message>
   </context>
 </TS>

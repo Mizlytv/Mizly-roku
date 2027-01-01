@@ -1,0 +1,61 @@
+' A title in large, with what there is to know about it: {over, title, logo, rated, line, words}. Its own logo takes the place of the name once that's here.
+import "pkg:/source/util.bs"
+import "pkg:/source/scene.bs"
+
+sub init()
+  for each id in ["over", "title", "logo", "frame", "rated", "line", "words"]
+    m[id] = m.top.findNode(id)
+  end for
+  m.logo.observeField("loadStatus", "onLogo")
+end sub
+
+sub onAbout()
+  a = m.top.about
+  say(m.over, text(a.over))
+  say(m.title, text(a.title))
+  say(m.line, text(a.line))
+  say(m.words, text(a.words))
+  m.words.maxLines = m.top.lines
+  m.rated.width = 0
+  m.rated.text = text(a.rated)
+  if m.logo.uri <> text(a.logo)
+    m.logo.visible = false
+    m.logo.uri = text(a.logo)
+  end if
+  place()
+end sub
+
+sub onLogo()
+  m.logo.visible = m.logo.uri <> "" and m.logo.loadStatus = "ready" and m.logo.bitmapHeight > 0
+  if m.logo.visible
+    size = m.logo.bitmapWidth / m.logo.bitmapHeight
+    high = 150
+    if high * size > 640 then high = 640 / size
+    m.logo.height = high
+    m.logo.width = high * size
+  end if
+  place()
+end sub
+
+sub place()
+  y = 0
+  if m.over.text <> "" then y = 46
+  m.title.visible = not m.logo.visible
+  m.title.translation = [0, y]
+  m.logo.translation = [0, y]
+  if m.logo.visible then y += m.logo.height + 22 else y += m.title.boundingRect().height + 12
+  x = 0
+  m.frame.visible = m.rated.text <> ""
+  if m.frame.visible
+    m.rated.width = 0
+    wide = m.rated.boundingRect().width + 26
+    m.rated.width = wide
+    m.frame.width = wide
+    m.rated.translation = [0, y]
+    m.frame.translation = [0, y]
+    x = wide + 16
+  end if
+  m.line.translation = [x, y]
+  if m.line.text <> "" or m.frame.visible then y += 52
+  m.words.translation = [0, y]
+end sub
