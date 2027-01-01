@@ -100,8 +100,8 @@ namespace plex
       hubs = answers[n].data?.MediaContainer?.Hub
       if hubs <> invalid
         for each h in hubs
-          again = lcase(text(h.hubIdentifier)).inStr("continue") >= 0 or text(h.title) = "Continue Watching"
-          if n = 0 or not again then out.push({title: pick(n = 0, "Continue Watching", text(h.title)), wide: n = 0, items: plex.list(s, h.Metadata)})
+          again = lcase(text(h.hubIdentifier)).inStr("continue") >= 0 or lcase(text(h.title)) = "continue watching"
+          if n = 0 or not again then out.push({title: pick(n = 0, tr("Continue Watching"), text(h.title)), wide: n = 0, items: plex.list(s, h.Metadata)})
         end for
       end if
     end for
@@ -214,7 +214,7 @@ namespace plex
   end function
 
   function play(s as object, film as object, audio as string, sub_ as string, convert as boolean) as object
-    if film.media = invalid then throw "The server found nothing it can play."
+    if film.media = invalid then throw tr("The server found nothing it can play.")
     can = canPlay()
     sound = invalid
     for each t in film.audio
@@ -250,7 +250,7 @@ namespace plex
     want = {protocol: "hls", "directPlay": 0, "directStream": 1, "directStreamAudio": 1, "fastSeek": 1, "videoQuality": 99, "maxVideoBitrate": 20000, "videoResolution": "1920x1080", subtitles: pick(words <> invalid and not beside, "burn", "none")}
     q = plex.asked(s, film, out, want)
     decision = net.one(q, 60000)?.MediaContainer
-    if number(decision?.generalDecisionCode) >= 2000 then throw "Plex can't play this: " + text(decision.generalDecisionText)
+    if number(decision?.generalDecisionCode) >= 2000 then throw with_("Plex can't play this: ^1", text(decision.generalDecisionText))
     out.url = q.url.replace("/decision?", "/start.m3u8?") + "&" + net.query(plex.headers(s.token))
     out.format = "hls"
     out.converts = true
@@ -293,7 +293,7 @@ namespace plex
   ' Two codes for one approval: a long one for the QR code, and a short one to type.
   function code() as object
     a = net.all([{url: "https://plex.tv/api/v2/pins", headers: plex.headers(""), method: "POST"}, {url: "https://plex.tv/api/v2/pins?strong=true", headers: plex.headers(""), method: "POST"}])
-    if a[0].code <> 201 and a[0].code <> 200 then throw "Couldn't reach Plex."
+    if a[0].code <> 201 and a[0].code <> 200 then throw tr("Couldn't reach Plex.")
     out = {code: a[0].data.code, pins: [{id: a[0].data.id, code: a[0].data.code}], link: ""}
     if text(a[1].data?.code) <> ""
       out.pins.push({id: a[1].data.id, code: a[1].data.code})
@@ -309,7 +309,7 @@ namespace plex
       questions.push({url: "https://plex.tv/api/v2/pins/" + text(p.id) + "?" + net.query({code: p.code}), headers: plex.headers("")})
     end for
     answers = net.all(questions)
-    if answers[0].code = 404 then throw "The code ran out. Start again."
+    if answers[0].code = 404 then throw tr("The code ran out. Start again.")
     token = ""
     for each a in answers
       if text(a.data?.authToken) <> "" then token = a.data.authToken

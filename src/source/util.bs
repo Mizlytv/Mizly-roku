@@ -1,5 +1,10 @@
 ' Small things that everything uses.
 
+' A sentence in the Roku's language, with something in the place of ^1.
+function with_(words as string, what as string) as string
+  return tr(words).replace("^1", what)
+end function
+
 ' What a server says, as text. "" or the other one when it says nothing.
 function text(v as dynamic, other = "" as string) as string
   if v = invalid then return other
@@ -140,15 +145,15 @@ function seasonsOf(items as object, raw as dynamic, field as string) as object
   by = {}
   for n = 0 to items.count() - 1
     s = raw[n][field]
-    name = "Episodes"
-    if s <> invalid then name = pick(s = 0, "Specials", "Season " + s.toStr())
+    name = tr("Episodes")
+    if s <> invalid then name = pick(s = 0, tr("Specials"), with_("Season ^1", s.toStr()))
     if by[name] = invalid
       by[name] = {title: name, wide: true, episodes: true, items: []}
       out.push(by[name])
     end if
     by[name].items.push(items[n])
   end for
-  if out.count() > 1 and out[0].title = "Specials" then out.push(out.shift())
+  if out.count() > 1 and out[0].title = tr("Specials") then out.push(out.shift())
   return out
 end function
 

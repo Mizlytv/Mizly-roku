@@ -67,11 +67,11 @@ sub paint()
   m.note.text = ""
   if shelves.count() = 0
     if m.left > 0
-      m.note.text = "Loading…"
+      m.note.text = tr("Loading…")
     else if m.errors.count() > 0
       m.note.text = m.errors.join(chr(10))
     else
-      m.note.text = "Your servers have no movies or shows yet."
+      m.note.text = tr("Your servers have no movies or shows yet.")
     end if
   end if
 end sub

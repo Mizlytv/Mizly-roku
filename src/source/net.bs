@@ -68,11 +68,11 @@ namespace net
 
   ' Never an address: those can hold a key.
   function problem(code as integer) as string
-    if code = 401 then return "It no longer accepts this sign-in. Remove the server in Settings and add it again."
-    if code = 403 then return "This sign-in isn't allowed to do that."
-    if code = 404 then return "Not found on the server."
-    if code > 0 then return "The server answered with error " + code.toStr() + "."
-    return "Couldn't reach the server."
+    if code = 401 then return tr("It no longer accepts this sign-in. Remove the server in Settings and add it again.")
+    if code = 403 then return tr("This sign-in isn't allowed to do that.")
+    if code = 404 then return tr("Not found on the server.")
+    if code > 0 then return with_("The server answered with error ^1.", code.toStr())
+    return tr("Couldn't reach the server.")
   end function
 
   function read(body as string) as dynamic

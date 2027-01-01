@@ -97,9 +97,9 @@ namespace emby
       asked.push(emby.ask(s, "/Items", {"ParentId": l.id, "Recursive": "true", "Fields": "ProviderIds,Overview,Width,Height", "IncludeItemTypes": pick(l.kind = "movie", "Movie", "Episode"), "SortBy": "DateCreated", "SortOrder": "Descending", "Limit": 20}))
     end for
     answers = net.all(asked)
-    out = [{title: "Continue Watching", wide: true, items: emby.list(s, answers[0].data)}, {title: "Favorites", wide: false, items: emby.list(s, answers[1].data)}]
+    out = [{title: tr("Continue Watching"), wide: true, items: emby.list(s, answers[0].data)}, {title: tr("Favorites"), wide: false, items: emby.list(s, answers[1].data)}]
     for n = 0 to mine.count() - 1
-      out.push({title: "Recently Added in " + mine[n].title, wide: false, items: emby.list(s, answers[n + 2].data)})
+      out.push({title: with_("Recently Added in ^1", mine[n].title), wide: false, items: emby.list(s, answers[n + 2].data)})
     end for
     return out
   end function
@@ -211,7 +211,7 @@ namespace emby
     if audio <> "" then body["AudioStreamIndex"] = audio.toInt()
     if sub_ <> "" then body["SubtitleStreamIndex"] = sub_.toInt()
     info = net.one({url: s.url + "/Items/" + film.id + "/PlaybackInfo?" + net.query({"userId": s.user}), headers: emby.headers(s), body: body}, 60000)
-    if info?.MediaSources = invalid or info.MediaSources.count() = 0 then throw "The server found nothing it can play."
+    if info?.MediaSources = invalid or info.MediaSources.count() = 0 then throw tr("The server found nothing it can play.")
     source = info.MediaSources[0]
     out = {session: text(info.PlaySessionId), source: text(source.Id), subs: [], "audioTrack": 0}
     if source.SupportsDirectPlay = true and not convert
@@ -222,7 +222,7 @@ namespace emby
       out.url = s.url + source.TranscodingUrl
       out.format = "hls"
     else
-      throw "The server can't convert this file for a Roku."
+      throw tr("The server can't convert this file for a Roku.")
     end if
     for each t in source.MediaStreams
       if t.Type = "Subtitle" and text(t.Index) = sub_ and t.DeliveryMethod = "External" and text(t.DeliveryUrl) <> ""
@@ -269,11 +269,11 @@ namespace emby
     for n = 0 to tries.count() - 1
       a = answers[n].data
       if a <> invalid and text(a.Id) <> "" and text(a.Version) <> ""
-        if n = 1 and not atHome(address) then throw "This server only answers without https, so others could read your password on the way. If that's fine, type http:// in front of the address."
+        if n = 1 and not atHome(address) then throw tr("This server only answers without https, so others could read your password on the way. If that's fine, type http:// in front of the address.")
         ways = [tries[n]]
         home = text(a.LocalAddress)
         if left(home, 4) = "http" and home <> tries[n] then ways.unshift(home)
-        return {id: a.Id, name: text(a.ServerName, "Media server"), url: tries[n], ways: ways}
+        return {id: a.Id, name: text(a.ServerName, tr("Media server")), url: tries[n], ways: ways}
       end if
     end for
     return invalid
@@ -281,13 +281,13 @@ namespace emby
 
   function signIn(found as object, name as string, password as string) as object
     a = net.all([{url: found.url + "/Users/AuthenticateByName", headers: {"Authorization": emby.who(""), "X-Emby-Authorization": emby.who("")}, body: {"Username": name, "Pw": password}}])[0]
-    if a.code = 400 or a.code = 401 or a.code = 403 then throw found.name + " didn't accept that username and password."
+    if a.code = 400 or a.code = 401 or a.code = 403 then throw with_("^1 didn't accept that username and password.", found.name)
     return emby.signedIn(found, a)
   end function
 
   function signedIn(found as object, a as object) as object
     if a.code <> 200 then throw net.problem(a.code)
-    if text(a.data?.AccessToken) = "" or text(a.data?.User?.Id) = "" then throw "Unexpected answer from the server."
+    if text(a.data?.AccessToken) = "" or text(a.data?.User?.Id) = "" then throw tr("Unexpected answer from the server.")
     found.token = a.data.AccessToken
     found.user = a.data.User.Id
     return found
@@ -305,7 +305,7 @@ namespace emby
   function quickDone(found as object, secret as string) as dynamic
     h = {"Authorization": emby.who("")}
     a = net.all([{url: found.url + "/QuickConnect/Connect?" + net.query({secret: secret}), headers: h}], 8000)[0]
-    if a.code = 404 then throw "The code ran out. Start again."
+    if a.code = 404 then throw tr("The code ran out. Start again.")
     if a.data?.Authenticated <> true then return invalid
     return emby.signedIn(found, net.all([{url: found.url + "/Users/AuthenticateWithQuickConnect", headers: h, body: {"Secret": secret}}])[0])
   end function
@@ -332,7 +332,7 @@ namespace emby
         a = net.read(socket.receiveStr(2048))
         if a <> invalid and text(a.Id) <> "" and left(text(a.Address), 4) = "http" and seen[a.Id] = invalid
           seen[a.Id] = true
-          out.push({id: a.Id, name: text(a.Name, "Media server"), address: a.Address})
+          out.push({id: a.Id, name: text(a.Name, tr("Media server")), address: a.Address})
         end if
       end if
     end while

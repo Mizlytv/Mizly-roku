@@ -1,8 +1,17 @@
 // Walks through the built app like somebody on the couch: node test/run.ts
 import assert from "node:assert/strict"
 import {createServer} from "node:http"
+import {readdirSync, readFileSync} from "node:fs"
 import {copy, player, press, shot, sleep, start, stop, type, until, said} from "./roku.ts"
 import {approval, heard, hold, jellyfin, LONG, plex, plexTv, quick} from "./den.ts"
+
+// Every sentence is there in every language.
+const unquote = (s: string) => s.replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&")
+const spoken = new Set((readdirSync("src", {recursive: true}) as string[]).filter(f => f.endsWith(".bs")).flatMap(f => [...readFileSync("src/" + f, "utf8").matchAll(/\b(?:tr|with_)\((?:pick\([^"]*"([^"]+)", )?"([^"]+)"/g)].flatMap(m => [m[1], m[2]].filter(Boolean))))
+for (const l of readdirSync("src/locale")) {
+  const has = new Map([...readFileSync(`src/locale/${l}/translations.ts`, "utf8").matchAll(/<source>(.*?)<\/source><translation>(.*?)<\/translation>/g)].map(m => [unquote(m[1]), m[2]]))
+  for (const s of spoken) assert.ok(has.get(s), `${l} misses: ${s}`)
+}
 
 jellyfin("Den", "aaa", 9001, [6, 0, 9, 7, 3, 8, 11, 1], [[0, .42], [6, .7], [9, .2]])
 jellyfin("Attic", "bbb", 9002, [2, 0, 10, 5, 4, 8], [[2, .3], [10, .8]])

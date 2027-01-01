@@ -7,7 +7,7 @@ const PAGE = 60
 
 ' What to sort by, and what it's called.
 function sorts() as object
-  return [["", "A to Z"], ["added", "Recently added"], ["released", "Newest first"], ["rating", "Highest rated"]]
+  return [["", tr("A to Z")], ["added", tr("Recently added")], ["released", tr("Newest first")], ["rating", tr("Highest rated")]]
 end function
 
 sub init()
@@ -23,7 +23,7 @@ sub init()
 end sub
 
 sub open()
-  m.note.text = "Loading…"
+  m.note.text = tr("Loading…")
   m.left = m.global.servers.count()
   m.work = []
   m.by = {}
@@ -51,7 +51,7 @@ sub onLibraries(e as object)
     end if
   end for
   m.tabs.items = names
-  m.note.text = pick(names.count() = 0, "No libraries with movies or shows.", "")
+  m.note.text = pick(names.count() = 0, tr("No libraries with movies or shows."), "")
   if names.count() > 0 then openLibrary(0)
 end sub
 
@@ -81,15 +81,15 @@ sub dress()
   for each s in sorts()
     if s[0] = m.look.sort then sort = s[1]
   end for
-  names = ["Sort: " + sort]
+  names = [tr("Sort") + ": " + sort]
   if m.genres.count() > 0
-    genre = "All"
+    genre = tr("All")
     for each g in m.genres
       if g.key = m.look.genre then genre = g.title
     end for
-    names.push("Genre: " + genre)
+    names.push(tr("Genre") + ": " + genre)
   end if
-  names.push(pick(m.look.unseen, "Unwatched only", "Watched and unwatched"))
+  names.push(pick(m.look.unseen, tr("Unwatched only"), tr("Watched and unwatched")))
   m.tools.items = names
 end sub
 
@@ -108,14 +108,14 @@ sub onTool()
       if sorts()[n][0] = m.look.sort then chosen = n
     end for
   else
-    names.push("All")
+    names.push(tr("All"))
     for n = 0 to m.genres.count() - 1
       names.push(m.genres[n].title)
       if m.genres[n].key = m.look.genre then chosen = n + 1
     end for
   end if
   p = m.top.createChild("Picker")
-  p.title = pick(m.tools.picked = 0, "Sort", "Genre")
+  p.title = pick(m.tools.picked = 0, tr("Sort"), tr("Genre"))
   p.chosen = chosen
   p.options = names
   p.observeField("picked", "onChosen")
@@ -127,7 +127,7 @@ end sub
 sub onChosen(e as object)
   if e.getField() = "picked"
     n = e.getData()
-    if m.picker.title = "Sort"
+    if m.picker.title = tr("Sort")
       m.look.sort = sorts()[n][0]
     else if n = 0
       m.look.genre = ""
@@ -147,7 +147,7 @@ sub afresh()
   m.cards = []
   m.grid.content = createObject("roSGNode", "ContentNode")
   m.came = false
-  m.note.text = "Loading…"
+  m.note.text = tr("Loading…")
   more()
 end sub
 
@@ -169,7 +169,7 @@ sub onItems(e as object)
     n = m.grid.content.createChild("ContentNode")
     n.addFields({card: c, episodes: false})
   end for
-  if m.cards.count() = 0 then m.note.text = pick(m.look.genre <> "" or m.look.unseen, "Nothing like that in here.", "Nothing in here.")
+  if m.cards.count() = 0 then m.note.text = pick(m.look.genre <> "" or m.look.unseen, tr("Nothing like that in here."), tr("Nothing in here."))
 end sub
 
 sub onFocused()

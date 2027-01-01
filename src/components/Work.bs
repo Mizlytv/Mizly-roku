@@ -15,7 +15,7 @@ sub begin()
   try
     out = result(a)
   catch e
-    out = {error: pick(e.number = 40, e.message, "Something went wrong.")} ' 40: thrown on purpose, so it's written for people
+    out = {error: pick(e.number = 40, e.message, tr("Something went wrong."))} ' 40: thrown on purpose, so it's written for people
     if e.number <> 40 then print "mizly: "; a.do; " "; e.message; " "; formatJson(e.backtrace)
   end try
   out.ask = a
@@ -58,7 +58,7 @@ function result(a as object) as object
     out.near = emby.near()
   else if a.do = "find"
     out.found = emby.find(a.address)
-    if out.found = invalid then throw "No media server answered at that address."
+    if out.found = invalid then throw tr("No media server answered at that address.")
     if a.quick then out.quick = emby.quick(out.found)
   else if a.do = "signIn"
     out.added = [emby.signIn(a.found, a.name, a.password)]
@@ -68,7 +68,7 @@ function result(a as object) as object
     out.pin = plex.code()
   else if a.do = "plexDone"
     out.added = waitFor(plexOnce, a)
-    if out.added.count() = 0 then throw "This Plex account has no servers."
+    if out.added.count() = 0 then throw tr("This Plex account has no servers.")
   end if
   return out
 end function
@@ -106,5 +106,5 @@ function reach(s as object) as object
       return s
     end if
   end for
-  throw "Couldn't reach " + s.name + "."
+  throw with_("Couldn't reach ^1.", s.name)
 end function

@@ -76,36 +76,36 @@ sub actions()
   if i.kind = "show"
     n = nextOne()
     if n <> invalid
-      names.push(pick(n.card.percent > 0, "Resume ", "Play ") + n.card.code)
+      names.push(with_(pick(n.card.percent > 0, "Resume ^1", "Play ^1"), n.card.code))
       m.does.push("next")
     end if
   else
     if i.resume > 30 and i.length > 0
-      names.push("Resume  ·  " + duration(i.length - i.resume) + " left")
+      names.push(with_("Resume  ·  ^1 left", duration(i.length - i.resume)))
       m.does.push("resume")
-      names.push("Start over")
+      names.push(tr("Start over"))
       m.does.push("play")
     else
-      names.push("Play")
+      names.push(tr("Play"))
       m.does.push("play")
     end if
   end if
-  names.push(pick(i.seen, "Mark as unwatched", "Mark as watched"))
+  names.push(pick(i.seen, tr("Mark as unwatched"), tr("Mark as watched")))
   m.does.push("seen")
   if i.saved <> invalid and i.kind <> "episode" ' Plex has none
-    names.push(pick(i.saved, "Remove from Favorites", "Add to Favorites"))
+    names.push(pick(i.saved, tr("Remove from Favorites"), tr("Add to Favorites")))
     m.does.push("save")
   end if
   if i.audio.count() > 1
-    names.push("Audio")
+    names.push(tr("Audio"))
     m.does.push("audio")
   end if
   if i.subs.count() > 0
-    names.push("Subtitles")
+    names.push(tr("Subtitles"))
     m.does.push("subs")
   end if
   if m.copies.count() > 1
-    names.push("Server")
+    names.push(tr("Server"))
     m.does.push("server")
   end if
   m.buttons.items = names
@@ -121,7 +121,7 @@ end sub
 sub onLike(e as object)
   a = e.getData()
   if a.items = invalid or a.items.count() = 0 then return
-  m.like = {title: "More like this", items: a.items}
+  m.like = {title: tr("More like this"), items: a.items}
   fill()
 end sub
 
@@ -168,15 +168,15 @@ sub onButton()
     c = m.copies[m.copy]
     m.marking = work({do: "save", server: serverOf(c.server), id: c.id, saved: not m.item.saved}, "onMarked")
   else if what = "audio"
-    choose("Audio", labels(m.item.audio, ""), placeOf(m.item.audio, m.audio) - 1)
+    choose(tr("Audio"), labels(m.item.audio, ""), placeOf(m.item.audio, m.audio) - 1)
   else if what = "subs"
-    choose("Subtitles", labels(m.item.subs, "Off"), placeOf(m.item.subs, m.sub_))
+    choose(tr("Subtitles"), labels(m.item.subs, tr("Off")), placeOf(m.item.subs, m.sub_))
   else if what = "server"
     names = []
     for each c in m.copies
       names.push(c.serverName)
     end for
-    choose("Server", names, m.copy)
+    choose(tr("Server"), names, m.copy)
   end if
 end sub
 
@@ -190,7 +190,7 @@ function labels(tracks as object, first as string) as object
 end function
 
 sub onMarked(e as object)
-  if e.getData().error <> invalid then tell("That didn't work", e.getData().error)
+  if e.getData().error <> invalid then tell(tr("That didn't work"), e.getData().error)
   load()
 end sub
 
@@ -208,9 +208,9 @@ end sub
 sub onChosen(e as object)
   if e.getField() = "picked"
     n = e.getData()
-    if m.picker.title = "Audio" then m.audio = m.item.audio[n].id
-    if m.picker.title = "Subtitles" then m.sub_ = pick(n = 0, "", idAt(m.item.subs, n - 1))
-    if m.picker.title = "Server" and n <> m.copy
+    if m.picker.title = tr("Audio") then m.audio = m.item.audio[n].id
+    if m.picker.title = tr("Subtitles") then m.sub_ = pick(n = 0, "", idAt(m.item.subs, n - 1))
+    if m.picker.title = tr("Server") and n <> m.copy
       m.copy = n
       m.audio = ""
       m.sub_ = ""

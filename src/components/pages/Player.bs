@@ -98,7 +98,7 @@ sub onState()
       ended() ' the server shouldn't think that both are playing
       begin(m.now.id, m.now.audio, m.now.sub_, at)
     else
-      stopped(text(m.video.errorMsg, "This film doesn't play."))
+      stopped(text(m.video.errorMsg, tr("This film doesn't play.")))
     end if
   end if
 end sub
@@ -125,7 +125,7 @@ sub offer()
     m.passed = here.from
     m.mark = here
     m.nextNow = here.kind = "credits" and m.after.count() > 0 and number(m.item.length) - here.to < 30 ' nothing comes after them
-    m.jump.items = [pick(m.nextNow, "Next episode", pick(here.kind = "intro", "Skip intro", "Skip credits"))]
+    m.jump.items = [pick(m.nextNow, tr("Next episode"), pick(here.kind = "intro", tr("Skip intro"), tr("Skip credits")))]
     m.jump.visible = true
     m.jump.setFocus(true)
   end if
@@ -173,7 +173,7 @@ end sub
 sub stopped(why as string)
   ended()
   m.top.go = {back: true}
-  tell("This can't be played", why)
+  tell(tr("This can't be played"), why)
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean

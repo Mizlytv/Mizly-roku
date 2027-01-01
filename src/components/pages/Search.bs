@@ -17,7 +17,7 @@ end sub
 sub open()
   m.cards = []
   m.words = ""
-  m.note.text = "Movies and shows on all your servers"
+  m.note.text = tr("Movies and shows on all your servers")
 end sub
 
 sub awake()
@@ -56,7 +56,7 @@ sub onFound(e as object)
     n.addFields({card: c, episodes: false})
   end for
   m.grid.content = root
-  m.note.text = pick(m.cards.count() = 0, pick(m.left > 0, "Searching…", "Nothing found for “" + m.words + "”"), "")
+  m.note.text = pick(m.cards.count() = 0, pick(m.left > 0, tr("Searching…"), with_("Nothing found for “^1”", m.words)), "")
 end sub
 
 sub onPicked()

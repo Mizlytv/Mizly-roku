@@ -4,7 +4,10 @@ import "pkg:/source/scene.bs"
 sub init()
   m.list = m.top.findNode("list")
   m.list.observeField("itemSelected", "onPicked")
-  m.top.findNode("about").text = "Mizly " + createObject("roAppInfo").getVersion() + "  ·  mizly.org  ·  Not made by or connected to Plex, Jellyfin, Emby or Silo"
+  m.top.findNode("about").text = "Mizly " + createObject("roAppInfo").getVersion() + "  ·  mizly.org  ·  " + tr("Not made by or connected to Plex, Jellyfin, Emby or Silo")
+  m.top.findNode("title").text = tr("Settings")
+  m.top.findNode("which").text = tr("Media servers")
+  m.top.findNode("first").text = tr("The first one goes first when a title is on more than one.")
 end sub
 
 sub open()
@@ -23,7 +26,7 @@ sub fill()
     n.title = s.name + "  ·  " + kindName(s.type)
   end for
   n = root.createChild("ContentNode")
-  n.title = "Add a server"
+  n.title = tr("Add a server")
   m.list.content = root
 end sub
 
@@ -39,7 +42,7 @@ sub onPicked()
   end if
   d = createObject("roSGNode", "StandardMessageDialog")
   d.title = m.global.servers[m.at].name
-  d.buttons = ["Put it first", "Remove it", "Cancel"]
+  d.buttons = [tr("Put it first"), tr("Remove it"), tr("Cancel")]
   d.observeField("buttonSelected", "onChoice")
   m.top.getScene().dialog = d
 end sub

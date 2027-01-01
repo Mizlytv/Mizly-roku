@@ -1,6 +1,6 @@
 {
   "rootDir": "src",
-  "files": ["manifest", "source/**/*", "components/**/*", "images/**/*", "fonts/**/*"],
+  "files": ["manifest", "source/**/*", "components/**/*", "images/**/*", "fonts/**/*", "locale/**/*"],
   "stagingDir": "out/app",
   "outFile": "out/Mizly-roku.zip",
   "createPackage": true,
