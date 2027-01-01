@@ -123,7 +123,7 @@ namespace plex
   end function
 
   function item(s as object, id as string) as object
-    a = net.one(plex.ask(s, "/library/metadata/" + id, {"includeGuids": 1}))
+    a = net.one(plex.ask(s, "/library/metadata/" + id, {"includeGuids": 1, "includeMarkers": 1}))
     if a?.MediaContainer?.Metadata = invalid or a.MediaContainer.Metadata.count() = 0 then throw net.problem(404)
     m = a.MediaContainer.Metadata[0]
     out = plex.card(s, m)
@@ -133,6 +133,12 @@ namespace plex
       all = net.one(plex.ask(s, "/library/metadata/" + id + "/allLeaves"))
       out.seasons = seasonsOf(plex.list(s, all?.MediaContainer?.Metadata), all?.MediaContainer?.Metadata, "parentIndex")
       return out
+    end if
+    out.marks = []
+    if m.Marker <> invalid
+      for each p in m.Marker
+        if p.type = "intro" or p.type = "credits" then out.marks.push({kind: p.type, from: number(p.startTimeOffset) / 1000, "to": number(p.endTimeOffset) / 1000})
+      end for
     end if
     media = m.Media?[0]
     part = media?.Part?[0]

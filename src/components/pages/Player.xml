@@ -8,5 +8,6 @@
   <children>
     <Rectangle width="1920" height="1080" color="0x000000FF" />
     <Video id="video" width="1920" height="1080" enableUI="true" enableTrickPlay="true" />
+    <Buttons id="jump" translation="[1500,800]" room="360" visible="false" />
   </children>
 </component>

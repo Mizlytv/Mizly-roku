@@ -124,6 +124,14 @@ namespace emby
     end if
     if i.MediaSources = invalid or i.MediaSources.count() = 0 then return out
     source = i.MediaSources[0]
+    out.marks = []
+    parts = net.all([emby.ask(s, "/MediaSegments/" + id)], 2000)[0].data?.Items ' Jellyfin from 10.10. The others don't have it
+    if parts <> invalid
+      for each p in parts
+        kind = pick(p.Type = "Intro", "intro", pick(p.Type = "Outro", "credits", ""))
+        if kind <> "" then out.marks.push({kind: kind, from: number(p.StartTicks) / 10000000, "to": number(p.EndTicks) / 10000000})
+      end for
+    end if
     for each t in source.MediaStreams
       track = {id: text(t.Index), label: text(t.DisplayTitle, text(t.Language, "Track " + text(t.Index))), lang: text(t.Language), codec: lcase(text(t.Codec)), default: false}
       if t.Type = "Video" and out.file = ""

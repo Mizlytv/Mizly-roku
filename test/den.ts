@@ -49,6 +49,7 @@ export function jellyfin(name: string, id: string, port: number, has: number[], 
     if (p === "/UserViews") return {Items: [{Id: "m", Name: "Movies", CollectionType: "movies"}, {Id: "t", Name: "Shows", CollectionType: "tvshows"}, {Id: "x", Name: "Music", CollectionType: "music"}]}
     if (p === "/UserItems/Resume") return {Items: places.map(([i, at]) => film(i, at))}
     if (p.includes("/Images/")) return picture(p.split("/")[2], p.endsWith("Backdrop") || p.split("/")[2].startsWith("e"))
+    if (p.startsWith("/MediaSegments/e")) return {Items: [{Type: "Intro", StartTicks: 20e7, EndTicks: 80e7}, {Type: "Outro", StartTicks: 2300e7, EndTicks: 2400e7}]}
     if (p === "/Shows/show/Episodes") return {Items: episodes}
     if (p.endsWith("/PlaybackInfo")) return body.EnableDirectPlay === false ? {PlaySessionId: "ps2", MediaSources: [{Id: "s", SupportsDirectPlay: false, TranscodingUrl: "/videos/x/master.m3u8?api_key=tok", MediaStreams: []}]}
       : {PlaySessionId: "ps1", MediaSources: [{Id: "s", Container: "mkv", SupportsDirectPlay: true, MediaStreams: [{Type: "Subtitle", Index: 3, Codec: "subrip", Language: "eng", DisplayTitle: "English", DeliveryMethod: "External", DeliveryUrl: "/Videos/x/3/Stream.srt?api_key=tok"}]}]}
