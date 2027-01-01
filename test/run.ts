@@ -13,6 +13,10 @@ for (const l of readdirSync("src/locale")) {
   for (const s of spoken) assert.ok(has.get(s), `${l} misses: ${s}`)
 }
 
+// A real Roku keeps the name m for itself and refuses the whole app when something else has it. The simulator doesn't mind.
+for (const f of readdirSync("out/app", {recursive: true}) as string[]) if (f.endsWith(".brs"))
+  assert.doesNotMatch(readFileSync("out/app/" + f, "utf8"), /^\s*(for (each )?m |m = |(function|sub) .*[(,] ?m\b)/mi, `${f} uses the name m for something of its own`)
+
 jellyfin("Den", "aaa", 9001, [6, 0, 9, 7, 3, 8, 11, 1], [[0, .42], [6, .7], [9, .2]])
 jellyfin("Attic", "bbb", 9002, [2, 0, 10, 5, 4, 8], [[2, .3], [10, .8]])
 plex("Cinema", "ccc", 9003, [4, 7, 5])

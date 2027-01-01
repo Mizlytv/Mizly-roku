@@ -159,8 +159,8 @@ end function
 
 ' "1 h 52 min"
 function duration(seconds as dynamic) as string
-  m = cint(number(seconds) / 60)
-  if m < 60 then return m.toStr() + " min"
-  if m mod 60 = 0 then return (m \ 60).toStr() + " h"
-  return (m \ 60).toStr() + " h " + (m mod 60).toStr() + " min"
+  minutes = cint(number(seconds) / 60)
+  if minutes < 60 then return minutes.toStr() + " min"
+  if minutes mod 60 = 0 then return (minutes \ 60).toStr() + " h"
+  return (minutes \ 60).toStr() + " h " + (minutes mod 60).toStr() + " min"
 end function
