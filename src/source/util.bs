@@ -61,6 +61,49 @@ sub saveServers(list as object)
   deleteFile(LAST_HOME)
 end sub
 
+' What this person chose in Settings. All names in lower case, or the Roku doesn't find them back.
+function prefs() as object
+  out = {intro: false, credits: false, follow: true, mbps: 0, audio: "", subs: "", names: true}
+  section = createObject("roRegistrySection", "mizly")
+  saved = invalid
+  if section.exists("prefs") then saved = parseJson(section.read("prefs"))
+  if saved <> invalid then out.append(saved)
+  return out
+end function
+
+sub savePref(name as string, value as dynamic)
+  all = prefs()
+  all[name] = value
+  section = createObject("roRegistrySection", "mizly")
+  section.write("prefs", formatJson(all))
+  section.flush()
+end sub
+
+' Each with the ways that servers write it.
+function languages() as object
+  return [["eng en", "English"], ["spa es", "Español"], ["fre fra fr", "Français"], ["ger deu de", "Deutsch"], ["por pt pob", "Português"], ["ita it", "Italiano"], ["dut nld nl", "Nederlands"], ["pol pl", "Polski"], ["jpn ja", tr("Japanese")], ["kor ko", tr("Korean")], ["chi zho zh", tr("Chinese")]]
+end function
+
+' The first track in a language, or "". Those with only signs and songs come last.
+function trackIn(tracks as object, lang as string) as string
+  if lang = "" or lang = "off" then return lang
+  ways = lang
+  for each l in languages()
+    if (" " + l[0] + " ").inStr(" " + lang + " ") >= 0 then ways = l[0]
+  end for
+  found = ""
+  for each t in tracks
+    if t.lang <> "" and (" " + ways + " ").inStr(" " + lcase(t.lang) + " ") >= 0
+      if createObject("roRegex", "forced|sign|comment", "i").isMatch(t.label)
+        if found = "" then found = t.id
+      else
+        return t.id
+      end if
+    end if
+  end for
+  return found
+end function
+
 ' Turns what someone typed into what to try, secure first.
 function addressesOf(typed as string) as object
   at = typed.trim()

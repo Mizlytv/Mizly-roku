@@ -57,7 +57,7 @@ namespace emby
     c.poster = emby.picture(s, from, "Primary", 330)
     c.wide = emby.picture(s, from, "Backdrop", 600)
     if c.kind = "episode" then c.still = emby.picture(s, i.Id, "Primary", 600)
-    c.art = emby.picture(s, from, "Backdrop", 1280)
+    c.art = emby.picture(s, from, "Backdrop", 1920)
     c.rated = text(i.OfficialRating)
     c.genre = text(i.Genres?[0])
     c.runs = number(i.RunTimeTicks) / 10000000
@@ -196,7 +196,7 @@ namespace emby
     hevc = [{"Condition": "LessThanEqual", "Property": "VideoBitDepth", "Value": pick(can.hevc10, "10", "8"), "IsRequired": false}]
     if not can.dolby then hevc.push({"Condition": "NotEquals", "Property": "VideoRangeType", "Value": "DOVI", "IsRequired": false}) ' it has no ordinary picture underneath
     return {
-      "MaxStreamingBitrate": 200000000,
+      "MaxStreamingBitrate": emby.most(),
       "DirectPlayProfiles": [{"Type": "Video", "Container": "mp4,m4v,mov,mkv", "VideoCodec": video.join(","), "AudioCodec": audio.join(",")}],
       "TranscodingProfiles": [{"Type": "Video", "Container": "ts", "Protocol": "hls", "Context": "Streaming", "VideoCodec": "h264", "AudioCodec": hls.join(","), "MaxAudioChannels": pick(can.ac3, "6", "2"), "MinSegments": 1, "BreakOnNonKeyFrames": false}],
       "CodecProfiles": [
@@ -207,8 +207,13 @@ namespace emby
     }
   end function
 
+  ' Bits per second. Files above it are converted.
+  function most() as integer
+    return pick(prefs().mbps > 0, prefs().mbps, 200) * 1000000
+  end function
+
   function play(s as object, film as object, audio as string, sub_ as string, convert as boolean) as object
-    body = {"UserId": s.user, "DeviceProfile": emby.profile(canPlay()), "MaxStreamingBitrate": 200000000, "AutoOpenLiveStream": true, "SubtitleStreamIndex": -1}
+    body = {"UserId": s.user, "DeviceProfile": emby.profile(canPlay()), "MaxStreamingBitrate": emby.most(), "AutoOpenLiveStream": true, "SubtitleStreamIndex": -1}
     if convert
       body["EnableDirectPlay"] = false
       body["EnableDirectStream"] = false

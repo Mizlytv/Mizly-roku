@@ -21,7 +21,6 @@
     <message><source>That didn't work</source><translation>Não funcionou</translation></message>
     <message><source>Settings</source><translation>Ajustes</translation></message>
     <message><source>Media servers</source><translation>Servidores de mídia</translation></message>
-    <message><source>The first one goes first when a title is on more than one.</source><translation>O primeiro tem prioridade quando um título está em mais de um.</translation></message>
     <message><source>Not made by or connected to Plex, Jellyfin, Emby or Silo</source><translation>Não é feito por Plex, Jellyfin, Emby ou Silo nem ligado a eles</translation></message>
     <message><source>Put it first</source><translation>Colocar em primeiro</translation></message>
     <message><source>Remove it</source><translation>Remover</translation></message>
@@ -98,5 +97,26 @@
     <message><source>With your username and password</source><translation>Com seu usuário e senha</translation></message>
     <message><source>Open this page on your phone or computer, and enter the code.</source><translation>Abra esta página no celular ou computador e digite o código.</translation></message>
     <message><source>Link your Jellyfin</source><translation>Vincule seu Jellyfin</translation></message>
+    <message><source>Playback</source><translation>Reprodução</translation></message>
+    <message><source>Audio and subtitles</source><translation>Áudio e legendas</translation></message>
+    <message><source>Appearance</source><translation>Aparência</translation></message>
+    <message><source>Original</source><translation>Original</translation></message>
+    <message><source>Up to ^1 Mbps</source><translation>Até ^1 Mbps</translation></message>
+    <message><source>Skip intros automatically</source><translation>Pular aberturas automaticamente</translation></message>
+    <message><source>Skip credits automatically</source><translation>Pular créditos automaticamente</translation></message>
+    <message><source>When your server knows where they are</source><translation>Quando seu servidor sabe onde eles estão</translation></message>
+    <message><source>Play the next episode automatically</source><translation>Reproduzir o próximo episódio automaticamente</translation></message>
+    <message><source>Video quality</source><translation>Qualidade do vídeo</translation></message>
+    <message><source>Choose a lower one if videos keep stopping to load</source><translation>Escolha uma menor se os vídeos param para carregar</translation></message>
+    <message><source>As on your server</source><translation>Como no seu servidor</translation></message>
+    <message><source>Audio language</source><translation>Idioma do áudio</translation></message>
+    <message><source>When a title has it</source><translation>Quando um título tem</translation></message>
+    <message><source>When a title has them</source><translation>Quando um título tem</translation></message>
+    <message><source>Titles under posters</source><translation>Títulos sob os pôsteres</translation></message>
+    <message><source>First</source><translation>Primeiro</translation></message>
+    <message><source>On</source><translation>Ativado</translation></message>
+    <message><source>Japanese</source><translation>Japonês</translation></message>
+    <message><source>Korean</source><translation>Coreano</translation></message>
+    <message><source>Chinese</source><translation>Chinês</translation></message>
   </context>
 </TS>

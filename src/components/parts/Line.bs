@@ -1,0 +1,31 @@
+' One setting: its name, what it does, and what is chosen.
+import "pkg:/source/scene.bs"
+
+sub init()
+  for each id in ["back", "name", "how", "value"]
+    m[id] = m.top.findNode(id)
+  end for
+  m.how.opacity = 0.7
+end sub
+
+sub onContent()
+  c = m.top.itemContent?.line
+  if c = invalid then return
+  say(m.name, c.name)
+  say(m.how, c.how)
+  say(m.value, c.value)
+  m.name.height = 96
+  if c.how <> "" then m.name.height = 62
+  paint()
+end sub
+
+sub paint()
+  on_ = m.top.itemHasFocus and m.top.gridHasFocus
+  m.back.opacity = 0.1
+  if on_ then m.back.opacity = 1
+  ink = "0xFFFFFFFF"
+  if on_ then ink = "0x101012FF"
+  for each n in [m.name, m.how, m.value]
+    n.color = ink
+  end for
+end sub

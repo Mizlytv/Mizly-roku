@@ -14,11 +14,14 @@ sub init()
   m.told = []
   m.saidAt = 0
   m.convert = false
+  m.sound = ""
+  m.words = ""
 end sub
 
 sub open()
   a = m.top.args
   m.after = a.after
+  m.prefs = prefs()
   begin(a.id, a.audio, a.sub_, a.start)
 end sub
 
@@ -32,7 +35,7 @@ sub begin(id as string, audio as string, sub_ as string, start as double)
   m.play = invalid
   m.started = false
   m.at = 0
-  m.work = work({do: "play", server: serverOf(m.top.args.server), id: id, audio: audio, sub_: sub_, convert: m.convert}, "onPlay")
+  m.work = work({do: "play", server: serverOf(m.top.args.server), id: id, audio: audio, sub_: sub_, sound: m.sound, words: m.words, convert: m.convert}, "onPlay")
 end sub
 
 sub onPlay(e as object)
@@ -43,6 +46,8 @@ sub onPlay(e as object)
   end if
   m.play = a.play
   m.item = a.item
+  m.now.audio = a.audio
+  m.now.sub_ = pick(a.sub_ = "", "off", a.sub_)
   if m.now.start < 0 then m.now.start = a.item.resume
   c = createObject("roSGNode", "ContentNode")
   c.url = m.play.url
@@ -54,7 +59,7 @@ sub onPlay(e as object)
   c.HttpCertificatesFile = "common:/certs/ca-bundle.crt"
   m.video.content = c
   if m.play.subs.count() > 0 then m.video.subtitleTrack = m.play.subs[0].TrackName
-  if m.now.sub_ <> "" then m.video.globalCaptionMode = "On" else m.video.globalCaptionMode = "Off"
+  if a.sub_ <> "" then m.video.globalCaptionMode = "On" else m.video.globalCaptionMode = "Off"
   m.video.control = "play"
   m.video.setFocus(true)
 end sub
@@ -86,7 +91,7 @@ sub onState()
   else if s = "finished"
     m.at = number(m.video.duration)
     ended()
-    if m.after.count() > 0
+    if m.after.count() > 0 and m.prefs.follow
       follow()
     else
       m.top.go = {back: true}
@@ -125,6 +130,10 @@ sub offer()
     m.passed = here.from
     m.mark = here
     m.nextNow = here.kind = "credits" and m.after.count() > 0 and number(m.item.length) - here.to < 30 ' nothing comes after them
+    if (here.kind = "intro" and m.prefs.intro) or (here.kind = "credits" and m.prefs.credits and (m.prefs.follow or not m.nextNow))
+      onJump()
+      return
+    end if
     m.jump.items = [pick(m.nextNow, tr("Next episode"), pick(here.kind = "intro", tr("Skip intro"), tr("Skip credits")))]
     m.jump.visible = true
     m.jump.setFocus(true)
@@ -150,6 +159,14 @@ end sub
 
 sub follow()
   m.convert = false
+  ' The next one in the same languages.
+  for each t in m.item.audio
+    if t.id = m.now.audio then m.sound = t.lang
+  end for
+  if m.now.sub_ = "off" and m.item.subs.count() > 0 then m.words = "off"
+  for each t in m.item.subs
+    if t.id = m.now.sub_ then m.words = t.lang
+  end for
   after = m.after
   id = after.shift()
   m.after = after

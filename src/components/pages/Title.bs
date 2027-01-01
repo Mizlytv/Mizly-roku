@@ -163,9 +163,9 @@ sub onButton()
     c = m.copies[m.copy]
     m.marking = work({do: "save", server: serverOf(c.server), id: c.id, saved: not m.item.saved}, "onMarked")
   else if what = "audio"
-    choose(tr("Audio"), labels(m.item.audio, ""), placeOf(m.item.audio, m.audio) - 1)
+    choose(tr("Audio"), labels(m.item.audio, ""), placeOf(m.item.audio, pick(m.audio = "", trackIn(m.item.audio, prefs().audio), m.audio)) - 1)
   else if what = "subs"
-    choose(tr("Subtitles"), labels(m.item.subs, tr("Off")), placeOf(m.item.subs, m.sub_))
+    choose(tr("Subtitles"), labels(m.item.subs, tr("Off")), placeOf(m.item.subs, pick(m.sub_ = "", trackIn(m.item.subs, prefs().subs), m.sub_)))
   else if what = "server"
     names = []
     for each c in m.copies
@@ -204,7 +204,7 @@ sub onChosen(e as object)
   if e.getField() = "picked"
     n = e.getData()
     if m.picker.title = tr("Audio") then m.audio = m.item.audio[n].id
-    if m.picker.title = tr("Subtitles") then m.sub_ = pick(n = 0, "", idAt(m.item.subs, n - 1))
+    if m.picker.title = tr("Subtitles") then m.sub_ = pick(n = 0, "off", idAt(m.item.subs, n - 1))
     if m.picker.title = tr("Server") and n <> m.copy
       m.copy = n
       m.audio = ""

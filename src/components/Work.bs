@@ -47,7 +47,14 @@ function result(a as object) as object
   else if a.do = "play"
     if isPlex then item = plex.item(s, a.id) else item = emby.item(s, a.id)
     out.item = item
-    if isPlex then out.play = plex.play(s, item, a.audio, a.sub_, a.convert) else out.play = emby.play(s, item, a.audio, a.sub_, a.convert)
+    ' What was chosen for this film, or else the language of the episode before it, or else the one in Settings. "off" is a choice too.
+    chosen = prefs()
+    out.audio = a.audio
+    if a.audio = "" then out.audio = trackIn(item.audio, text(a.sound, chosen.audio))
+    out.sub_ = a.sub_
+    if a.sub_ = "" then out.sub_ = trackIn(item.subs, text(a.words, chosen.subs))
+    if out.sub_ = "off" then out.sub_ = ""
+    if isPlex then out.play = plex.play(s, item, out.audio, out.sub_, a.convert) else out.play = emby.play(s, item, out.audio, out.sub_, a.convert)
   else if a.do = "remember"
     if isPlex then plex.remember(s, a.item, a.play, a.state, a.at, a.paused) else emby.remember(s, a.item, a.play, a.state, a.at, a.paused)
   else if a.do = "mark"
