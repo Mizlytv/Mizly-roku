@@ -9,7 +9,7 @@ export const heard: {server: string, method: string, path: string, query: URLSea
 /** Pictures of your own, as p0.jpg and w0.jpg and so on. Without them they're grey. */
 const ART = process.env.ART, GREY = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mM0MDD4DwAChgGAWjR9awAAAABJRU5ErkJggg==", "base64")
 
-const film = (i: number, at = 0, seen = false) => ({Id: `f${i}`, Type: "Movie", Name: TITLES[i], ProductionYear: 2019 + i % 7, Overview: WORDS[i % 4], ProviderIds: {Tmdb: String(100 + i)}, OfficialRating: "PG", RunTimeTicks: 6000 * 1e7,
+const film = (i: number, at = 0, seen = false) => ({Id: `f${i}`, Type: "Movie", Name: TITLES[i], Width: i % 3 ? 3840 : 1920, Height: 1080, ProductionYear: 2019 + i % 7, Overview: WORDS[i % 4], ProviderIds: {Tmdb: String(100 + i)}, OfficialRating: "PG", RunTimeTicks: 6000 * 1e7,
   UserData: {Played: seen, PlayedPercentage: at * 100, PlaybackPositionTicks: at * 6000 * 1e7},
   MediaSources: [{Id: `f${i}`, Container: "mkv", DefaultAudioStreamIndex: 1, MediaStreams: [{Type: "Video", Index: 0, Codec: "hevc", Width: 3840, VideoRangeType: "HDR10"}, {Type: "Audio", Index: 1, Codec: "eac3", Language: "eng", DisplayTitle: "English 5.1"},
     {Type: "Audio", Index: 2, Codec: "aac", Language: "fre", DisplayTitle: "French Stereo"}, {Type: "Subtitle", Index: 3, Codec: "subrip", Language: "eng", DisplayTitle: "English"}]}]})

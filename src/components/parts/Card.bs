@@ -3,7 +3,7 @@ import "pkg:/source/scene.bs"
 import "pkg:/source/util.bs"
 
 sub init()
-  for each id in ["empty", "name", "picture", "track", "done", "corners", "seen", "ring", "title", "sub"]
+  for each id in ["empty", "name", "picture", "track", "done", "corners", "seen", "ring", "title", "sub", "tag", "sharp"]
     m[id] = m.top.findNode(id)
   end for
 end sub
@@ -53,6 +53,12 @@ sub onContent()
   m.done.visible = m.track.visible
   m.done.width = m.top.width * c.percent / 100
   m.seen.visible = c.seen
+  m.sharp.width = 0
+  m.sharp.text = text(c.sharp)
+  m.tag.visible = m.sharp.text <> ""
+  room = m.sharp.boundingRect().width + 20
+  m.sharp.width = room
+  m.tag.width = room
 end sub
 
 sub onFocus()

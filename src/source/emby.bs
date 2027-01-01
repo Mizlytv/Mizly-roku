@@ -53,6 +53,7 @@ namespace emby
       c.kind = "show"
     end if
     if c.kind <> "show" then c.percent = cards.share(i.UserData?.PlayedPercentage, 100) ' a show's counts its episodes
+    if c.kind <> "show" then c.sharp = sizeWord(i.Width)
     c.poster = emby.picture(s, from, "Primary", 330)
     c.wide = emby.picture(s, from, "Backdrop", 600)
     if c.kind = "episode" then c.still = emby.picture(s, i.Id, "Primary", 600)
@@ -89,10 +90,10 @@ namespace emby
   end function
 
   function rows(s as object) as object
-    asked = [emby.ask(s, emby.own(s, "/Items/Resume", "/UserItems/Resume"), {"MediaTypes": "Video", "Limit": 20, "Fields": "ProviderIds,Overview"})]
+    asked = [emby.ask(s, emby.own(s, "/Items/Resume", "/UserItems/Resume"), {"MediaTypes": "Video", "Limit": 20, "Fields": "ProviderIds,Overview,Width,Height"})]
     mine = emby.libraries(s)
     for each l in mine
-      asked.push(emby.ask(s, "/Items", {"ParentId": l.id, "Recursive": "true", "Fields": "ProviderIds,Overview", "IncludeItemTypes": pick(l.kind = "movie", "Movie", "Episode"), "SortBy": "DateCreated", "SortOrder": "Descending", "Limit": 20}))
+      asked.push(emby.ask(s, "/Items", {"ParentId": l.id, "Recursive": "true", "Fields": "ProviderIds,Overview,Width,Height", "IncludeItemTypes": pick(l.kind = "movie", "Movie", "Episode"), "SortBy": "DateCreated", "SortOrder": "Descending", "Limit": 20}))
     end for
     answers = net.all(asked)
     out = [{title: "Continue Watching", wide: true, items: emby.list(s, answers[0].data)}]
@@ -105,7 +106,7 @@ namespace emby
   ' "look" is how they want to see it: {sort, genre, unseen}.
   function items(s as object, library as string, kind as string, start as integer, size as integer, look as object) as object
     by = {added: "DateCreated,SortName", released: "PremiereDate,SortName", rating: "CommunityRating,SortName"}[look.sort]
-    want = {"ParentId": library, "Recursive": "true", "Fields": "ProviderIds,Overview", "IncludeItemTypes": pick(kind = "movie", "Movie", "Series"), "SortBy": text(by, "SortName"), "SortOrder": pick(by = invalid, "Ascending", "Descending"), "StartIndex": start, "Limit": size}
+    want = {"ParentId": library, "Recursive": "true", "Fields": "ProviderIds,Overview,Width,Height", "IncludeItemTypes": pick(kind = "movie", "Movie", "Series"), "SortBy": text(by, "SortName"), "SortOrder": pick(by = invalid, "Ascending", "Descending"), "StartIndex": start, "Limit": size}
     if look.genre <> "" then want["Genres"] = look.genre
     if look.unseen then want["Filters"] = "IsUnplayed"
     return emby.list(s, net.one(emby.ask(s, "/Items", want)))
@@ -123,11 +124,11 @@ namespace emby
   end function
 
   function like(s as object, id as string) as object
-    return emby.list(s, net.one(emby.ask(s, "/Items/" + id + "/Similar", {"Limit": 14, "Fields": "ProviderIds,Overview"})))
+    return emby.list(s, net.one(emby.ask(s, "/Items/" + id + "/Similar", {"Limit": 14, "Fields": "ProviderIds,Overview,Width,Height"})))
   end function
 
   function search(s as object, words as string) as object
-    return emby.list(s, net.one(emby.ask(s, "/Items", {"SearchTerm": words, "Recursive": "true", "Fields": "ProviderIds,Overview", "IncludeItemTypes": "Movie,Series", "Limit": 20})))
+    return emby.list(s, net.one(emby.ask(s, "/Items", {"SearchTerm": words, "Recursive": "true", "Fields": "ProviderIds,Overview,Width,Height", "IncludeItemTypes": "Movie,Series", "Limit": 20})))
   end function
 
   function item(s as object, id as string) as object

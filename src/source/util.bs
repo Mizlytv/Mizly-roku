@@ -115,19 +115,18 @@ function placeOf(tracks as object, id as string) as integer
   return 0
 end function
 
+function sizeWord(width as dynamic) as string
+  w = number(width)
+  if w > 2600 then return "4K"
+  if w > 1800 then return "1080p"
+  if w > 1200 then return "720p"
+  if w > 0 then return "SD"
+  return ""
+end function
+
 ' "4K HEVC HDR10"
 function fileWords(width as dynamic, codec as dynamic, range as dynamic) as string
-  size = ""
-  w = number(width)
-  if w > 2600
-    size = "4K"
-  else if w > 1800
-    size = "1080p"
-  else if w > 1200
-    size = "720p"
-  else if w > 0
-    size = "SD"
-  end if
+  size = sizeWord(width)
   parts = []
   for each p in [size, ucase(text(codec)), pick(ucase(text(range)) = "SDR", "", text(range))]
     if p <> "" then parts.push(p)

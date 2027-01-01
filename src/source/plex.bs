@@ -56,6 +56,7 @@ namespace plex
     else if m.type = "show"
       c.seen = number(m.leafCount) > 0 and number(m.viewedLeafCount) >= number(m.leafCount)
     end if
+    if m.type = "movie" or m.type = "episode" then c.sharp = sizeWord(m.Media?[0]?.width)
     c.poster = plex.picture(s, "/library/metadata/" + from + "/thumb", 330, 495)
     c.wide = plex.picture(s, "/library/metadata/" + from + "/art", 600, 338)
     c.art = plex.picture(s, "/library/metadata/" + from + "/art", 1280, 720)
