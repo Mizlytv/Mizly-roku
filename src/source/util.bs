@@ -39,6 +39,8 @@ function deviceId() as string
   return section.read("device")
 end function
 
+const LAST_HOME = "cachefs:/home.json" ' only this app can read it, and the Roku throws it away when it needs the room
+
 function savedServers() as object
   section = createObject("roRegistrySection", "mizly")
   if not section.exists("servers") then return []
@@ -51,6 +53,7 @@ sub saveServers(list as object)
   section = createObject("roRegistrySection", "mizly")
   section.write("servers", formatJson(list))
   section.flush()
+  deleteFile(LAST_HOME)
 end sub
 
 ' Turns what someone typed into what to try, secure first.

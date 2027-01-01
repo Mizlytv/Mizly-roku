@@ -2,7 +2,7 @@
 import assert from "node:assert/strict"
 import {createServer} from "node:http"
 import {copy, player, press, shot, sleep, start, stop, type, until, said} from "./roku.ts"
-import {approval, heard, jellyfin, LONG, plex, plexTv, quick} from "./den.ts"
+import {approval, heard, hold, jellyfin, LONG, plex, plexTv, quick} from "./den.ts"
 
 jellyfin("Den", "aaa", 9001, [6, 0, 9, 7, 3, 8, 11, 1], [[0, .42], [6, .7], [9, .2]])
 jellyfin("Attic", "bbb", 9002, [2, 0, 10, 5, 4, 8], [[2, .3], [10, .8]])
@@ -71,6 +71,11 @@ await press(...Array(3).fill("right"), "ok"); await sleep(1500); shot("15-subtit
 player.film = undefined; await press("down", "down", "ok"); await sleep(500); await press("left", "left", "left", "ok")
 await until("picture subtitles burned in", () => player.film?.url.includes("subtitles=burn")); step("subtitles")
 await press("back"); await sleep(1500); await press("back"); await sleep(1500)
+
+// Home as it was last time is there before any server answered.
+await press("back", "up", "up", "up", "ok"); await sleep(4000); hold.ms = 6000
+await press("left", "down", "ok"); await sleep(1500); await press("left", "up", "ok"); await sleep(2500); shot("16-home-at-once")
+assert.ok(said.length); hold.ms = 0; await sleep(6000); step("Home is there at once")
 
 const wrong = said.filter(s => /^(error|print)/.test(s) || /Runtime/.test(s))
 assert.deepEqual(wrong, [], "the app complained")

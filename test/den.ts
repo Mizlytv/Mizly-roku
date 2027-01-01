@@ -18,10 +18,13 @@ const episode = (s: number, e: number) => ({Id: `e${s}x${e}`, Type: "Episode", N
 const show = {Id: "show", Type: "Series", Name: "Lantern Street", ProductionYear: 2023, Overview: "One street, twelve doors, and a lamplighter who knows what is behind each of them.", OfficialRating: "TV-14", ProviderIds: {Tvdb: "900"}, UserData: {Played: false}}
 const episodes = [1, 2].flatMap(s => [1, 2, 3, 4, 5, 6].map(e => episode(s, e)))
 
+/** Makes every answer wait, like a server that has to wake up. */
+export const hold = {ms: 0}
 function serve(name: string, port: number, answer: (path: string, q: URLSearchParams, body: any, method: string) => unknown) {
   createServer((r: IncomingMessage, w: ServerResponse) => {
     const parts: Buffer[] = []
-    r.on("data", d => parts.push(d)).on("end", () => {
+    r.on("data", d => parts.push(d)).on("end", async () => {
+      if (hold.ms) await new Promise(ok => setTimeout(ok, hold.ms))
       const u = new URL(r.url!, "http://x"), text = Buffer.concat(parts).toString(), body = text ? JSON.parse(text) : null
       heard.push({server: name, method: r.method!, path: u.pathname, query: u.searchParams, body})
       const a = answer(u.pathname, u.searchParams, body, r.method!)

@@ -30,6 +30,8 @@ function result(a as object) as object
   if a.do = "rows"
     if isPlex then out.rows = plex.rows(s) else out.rows = emby.rows(s)
     out.url = s.url
+  else if a.do = "keep"
+    writeAsciiFile(LAST_HOME, formatJson(a.rows))
   else if a.do = "libraries"
     if isPlex then out.libraries = plex.libraries(s) else out.libraries = emby.libraries(s)
   else if a.do = "items"

@@ -6,8 +6,9 @@ sub init()
   t.itemSize = [1840, 391]
   t.itemSpacing = [0, 88]
   t.rowItemSpacing = [[28, 0]]
+  t.focusXOffset = [12] ' or the ring around the first one is cut off
   t.showRowLabel = [true]
-  t.rowLabelOffset = [[0, 20]]
+  t.rowLabelOffset = [[12, 20]]
   t.rowLabelColor = "0xFFFFFFFF"
   font = createObject("roSGNode", "Font")
   font.uri = "pkg:/fonts/Bold.ttf"
