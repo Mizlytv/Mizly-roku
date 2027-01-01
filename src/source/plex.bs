@@ -38,31 +38,31 @@ namespace plex
     return from + ":" + id
   end function
 
-  function card(s as object, m as object) as object
-    c = {server: s.id, "serverName": s.name, id: text(m.ratingKey), kind: text(m.type), title: text(m.title, "Unknown"), sub: text(m.year), code: "", percent: cards.share(m.viewOffset, m.duration), seen: number(m.viewCount) > 0, overview: text(m.summary), ids: [], also: []}
+  function card(s as object, it as object) as object
+    c = {server: s.id, "serverName": s.name, id: text(it.ratingKey), kind: text(it.type), title: text(it.title, "Unknown"), sub: text(it.year), code: "", percent: cards.share(it.viewOffset, it.duration), seen: number(it.viewCount) > 0, overview: text(it.summary), ids: [], also: []}
     from = c.id
-    if m.type = "episode"
-      c.title = text(m.grandparentTitle, "Unknown")
-      c.sub = text(m.title)
-      c.code = cards.episodeCode(m.parentIndex, m.index)
-      from = text(m.grandparentRatingKey, c.id)
+    if it.type = "episode"
+      c.title = text(it.grandparentTitle, "Unknown")
+      c.sub = text(it.title)
+      c.code = cards.episodeCode(it.parentIndex, it.index)
+      from = text(it.grandparentRatingKey, c.id)
       c.still = plex.picture(s, "/library/metadata/" + c.id + "/thumb", 600, 338)
-    else if m.type = "season"
+    else if it.type = "season"
       c.kind = "show"
-      c.id = text(m.parentRatingKey)
-      c.title = text(m.parentTitle, "Unknown")
-      c.sub = text(m.title)
+      c.id = text(it.parentRatingKey)
+      c.title = text(it.parentTitle, "Unknown")
+      c.sub = text(it.title)
       from = c.id
-    else if m.type = "show"
-      c.seen = number(m.leafCount) > 0 and number(m.viewedLeafCount) >= number(m.leafCount)
+    else if it.type = "show"
+      c.seen = number(it.leafCount) > 0 and number(it.viewedLeafCount) >= number(it.leafCount)
     end if
-    if m.type = "movie" or m.type = "episode" then c.sharp = sizeWord(m.Media?[0]?.width)
+    if it.type = "movie" or it.type = "episode" then c.sharp = sizeWord(it.Media?[0]?.width)
     c.poster = plex.picture(s, "/library/metadata/" + from + "/thumb", 330, 495)
     c.wide = plex.picture(s, "/library/metadata/" + from + "/art", 600, 338)
     c.art = plex.picture(s, "/library/metadata/" + from + "/art", 1280, 720)
-    all = [text(m["guid"])] ' Plex sends both spellings
-    if type(m["Guid"]) = "roArray"
-      for each g in m["Guid"]
+    all = [text(it["guid"])] ' Plex sends both spellings
+    if type(it["Guid"]) = "roArray"
+      for each g in it["Guid"]
         all.push(text(g.id))
       end for
     end if
@@ -76,8 +76,8 @@ namespace plex
   function list(s as object, found as dynamic) as object
     out = []
     if found = invalid then return out
-    for each m in found
-      if m.type = "movie" or m.type = "show" or m.type = "season" or m.type = "episode" then out.push(plex.card(s, m))
+    for each it in found
+      if it.type = "movie" or it.type = "show" or it.type = "season" or it.type = "episode" then out.push(plex.card(s, it))
     end for
     return out
   end function
@@ -156,22 +156,22 @@ namespace plex
   function item(s as object, id as string) as object
     a = net.one(plex.ask(s, "/library/metadata/" + id, {"includeGuids": 1, "includeMarkers": 1}))
     if a?.MediaContainer?.Metadata = invalid or a.MediaContainer.Metadata.count() = 0 then throw net.problem(404)
-    m = a.MediaContainer.Metadata[0]
-    out = plex.card(s, m)
-    out.append({resume: number(m.viewOffset) / 1000, length: number(m.duration) / 1000, rated: text(m.contentRating), year: text(m.year), audio: [], subs: [], seasons: [], file: ""})
-    if out.kind = "episode" then out.show = text(m.grandparentRatingKey)
+    it = a.MediaContainer.Metadata[0]
+    out = plex.card(s, it)
+    out.append({resume: number(it.viewOffset) / 1000, length: number(it.duration) / 1000, rated: text(it.contentRating), year: text(it.year), audio: [], subs: [], seasons: [], file: ""})
+    if out.kind = "episode" then out.show = text(it.grandparentRatingKey)
     if out.kind = "show"
       all = net.one(plex.ask(s, "/library/metadata/" + id + "/allLeaves"))
       out.seasons = seasonsOf(plex.list(s, all?.MediaContainer?.Metadata), all?.MediaContainer?.Metadata, "parentIndex")
       return out
     end if
     out.marks = []
-    if m.Marker <> invalid
-      for each p in m.Marker
+    if it.Marker <> invalid
+      for each p in it.Marker
         if p.type = "intro" or p.type = "credits" then out.marks.push({kind: p.type, from: number(p.startTimeOffset) / 1000, "to": number(p.endTimeOffset) / 1000})
       end for
     end if
-    media = m.Media?[0]
+    media = it.Media?[0]
     part = media?.Part?[0]
     if part = invalid then return out
     out.media = {part: text(part.id), key: text(part.key), container: text(media.container), video: lcase(text(media.videoCodec)), profile: lcase(text(media.videoProfile)), kbps: number(media.bitrate), depth: 8, dolby: 0}
