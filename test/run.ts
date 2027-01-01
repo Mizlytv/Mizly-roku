@@ -66,6 +66,7 @@ player.says("playing", 30, 2400); await sleep(1500); await press("down"); await 
 await sleep(2500); shot("12-back")
 
 await press("up", "right", "ok"); await until("watched on the server", () => heard.some(h => h.path === "/UserPlayedItems/show" && h.method === "POST")); step("marks as watched")
+await sleep(1500); await press("right", "ok"); await until("a favorite on the server", () => heard.some(h => h.path === "/UserFavoriteItems/show" && h.method === "POST")); step("favorites")
 
 // A film that's on Plex and both Jellyfins, and starts where they stopped.
 await press("back", "left", "left", "left", "left", "left", "left", "left", "left", "up", "up", "ok"); await sleep(5000); shot("13-home")

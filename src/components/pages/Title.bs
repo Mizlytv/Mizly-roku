@@ -92,6 +92,10 @@ sub actions()
   end if
   names.push(pick(i.seen, "Mark as unwatched", "Mark as watched"))
   m.does.push("seen")
+  if i.saved <> invalid and i.kind <> "episode" ' Plex has none
+    names.push(pick(i.saved, "Remove from Favorites", "Add to Favorites"))
+    m.does.push("save")
+  end if
   if i.audio.count() > 1
     names.push("Audio")
     m.does.push("audio")
@@ -160,6 +164,9 @@ sub onButton()
   else if what = "seen"
     c = m.copies[m.copy]
     m.marking = work({do: "mark", server: serverOf(c.server), id: c.id, seen: not m.item.seen}, "onMarked")
+  else if what = "save"
+    c = m.copies[m.copy]
+    m.marking = work({do: "save", server: serverOf(c.server), id: c.id, saved: not m.item.saved}, "onMarked")
   else if what = "audio"
     choose("Audio", labels(m.item.audio, ""), placeOf(m.item.audio, m.audio) - 1)
   else if what = "subs"

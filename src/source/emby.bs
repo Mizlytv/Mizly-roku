@@ -91,14 +91,15 @@ namespace emby
 
   function rows(s as object) as object
     asked = [emby.ask(s, emby.own(s, "/Items/Resume", "/UserItems/Resume"), {"MediaTypes": "Video", "Limit": 20, "Fields": "ProviderIds,Overview,Width,Height"})]
+    asked.push(emby.ask(s, "/Items", {"Recursive": "true", "Filters": "IsFavorite", "Fields": "ProviderIds,Overview,Width,Height", "IncludeItemTypes": "Movie,Series", "SortBy": "SortName", "Limit": 60}))
     mine = emby.libraries(s)
     for each l in mine
       asked.push(emby.ask(s, "/Items", {"ParentId": l.id, "Recursive": "true", "Fields": "ProviderIds,Overview,Width,Height", "IncludeItemTypes": pick(l.kind = "movie", "Movie", "Episode"), "SortBy": "DateCreated", "SortOrder": "Descending", "Limit": 20}))
     end for
     answers = net.all(asked)
-    out = [{title: "Continue Watching", wide: true, items: emby.list(s, answers[0].data)}]
+    out = [{title: "Continue Watching", wide: true, items: emby.list(s, answers[0].data)}, {title: "Favorites", wide: false, items: emby.list(s, answers[1].data)}]
     for n = 0 to mine.count() - 1
-      out.push({title: "Recently Added in " + mine[n].title, wide: false, items: emby.list(s, answers[n + 1].data)})
+      out.push({title: "Recently Added in " + mine[n].title, wide: false, items: emby.list(s, answers[n + 2].data)})
     end for
     return out
   end function
@@ -136,7 +137,7 @@ namespace emby
     if page?.Items = invalid or page.Items.count() = 0 then throw net.problem(404)
     i = page.Items[0]
     out = emby.card(s, i)
-    out.append({resume: number(i.UserData?.PlaybackPositionTicks) / 10000000, length: number(i.RunTimeTicks) / 10000000, rated: text(i.OfficialRating), year: text(i.ProductionYear), audio: [], subs: [], seasons: [], file: ""})
+    out.append({resume: number(i.UserData?.PlaybackPositionTicks) / 10000000, length: number(i.RunTimeTicks) / 10000000, rated: text(i.OfficialRating), year: text(i.ProductionYear), audio: [], subs: [], seasons: [], file: "", saved: i.UserData?.IsFavorite = true})
     if out.kind = "episode" then out.show = text(i.SeriesId)
     if out.kind = "show"
       parts = net.one(emby.ask(s, "/Shows/" + id + "/Episodes", {"Fields": "Overview"}))
@@ -246,6 +247,12 @@ namespace emby
   sub mark(s as object, id as string, seen as boolean)
     call = emby.ask(s, emby.own(s, "/PlayedItems/", "/UserPlayedItems/") + id)
     call.method = pick(seen, "POST", "DELETE")
+    net.one(call)
+  end sub
+
+  sub save(s as object, id as string, saved as boolean)
+    call = emby.ask(s, emby.own(s, "/FavoriteItems/", "/UserFavoriteItems/") + id)
+    call.method = pick(saved, "POST", "DELETE")
     net.one(call)
   end sub
 

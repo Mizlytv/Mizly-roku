@@ -36,7 +36,7 @@ function serve(name: string, port: number, answer: (path: string, q: URLSearchPa
 }
 const picture = (id: string, wide: boolean) => { const i = Number(/\d+/.exec(id)?.[0] ?? 3) % 12; return ART ? readFileSync(`${ART}/${wide ? "w" : "p"}${id.startsWith("e") ? (i * 6 + Number(id.split("x")[1])) % 12 : i}.jpg`) : GREY }
 
-export const quick = {done: false}
+export const quick = {done: false}, saved = new Set<string>()   // which servers have the show as a favorite
 export function jellyfin(name: string, id: string, port: number, has: number[], places: [number, number][]) {
   const list = () => has.map(i => film(i, places.find(p => p[0] === i)?.[1], i === 8))
   serve(name, port, (p, q, body) => {
@@ -58,11 +58,12 @@ export function jellyfin(name: string, id: string, port: number, has: number[], 
     if (p === "/Items") {
       const ids = q.get("Ids"), words = q.get("SearchTerm")?.toLowerCase()
       if (ids) return {Items: [...list(), show, ...episodes].filter(i => i.Id === ids)}
+      if (q.get("Filters") === "IsFavorite") return page(saved.has(name) ? [show] : [])
       if (words) return page([...list(), show].filter(i => i.Name.toLowerCase().includes(words)))
       if (q.get("Genres") === "Drama") return page([film(6), film(9)])
       return page(q.get("ParentId") === "t" ? q.get("IncludeItemTypes") === "Episode" ? episodes.slice(0, 4) : [show] : q.get("SortBy") === "SortName" ? list().sort((a, b) => a.Name.localeCompare(b.Name)) : list())
     }
-    return p.startsWith("/Sessions/Playing") || p === "/Videos/ActiveEncodings" || p.startsWith("/UserPlayedItems/") ? {} : 404
+    return p.startsWith("/Sessions/Playing") || p === "/Videos/ActiveEncodings" || p.startsWith("/UserPlayedItems/") || p.startsWith("/UserFavoriteItems/") && saved.add(name) ? {} : 404
   })
 }
 

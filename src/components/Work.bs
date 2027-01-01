@@ -52,6 +52,8 @@ function result(a as object) as object
     if isPlex then plex.remember(s, a.item, a.play, a.state, a.at, a.paused) else emby.remember(s, a.item, a.play, a.state, a.at, a.paused)
   else if a.do = "mark"
     if isPlex then plex.mark(s, a.id, a.seen) else emby.mark(s, a.id, a.seen)
+  else if a.do = "save"
+    emby.save(s, a.id, a.saved)
   else if a.do = "near"
     out.near = emby.near()
   else if a.do = "find"
