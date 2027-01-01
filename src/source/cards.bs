@@ -15,6 +15,23 @@ namespace cards
     return n
   end function
 
+  ' Somebody, a trailer or a collection: in a list these look like a title.
+  function other(s as object, kind as string, id as string, title as string, sub_ as string, picture as string) as object
+    return {server: s.id, serverName: s.name, id: id, kind: kind, title: title, sub: sub_, code: "", percent: 0, seen: false, overview: "", ids: [], also: [], poster: picture, wide: picture, art: ""}
+  end function
+
+  ' What the servers call an extra. Anything else, like a sample, stays out.
+  function extraName(kind as string) as string
+    return text({trailer: tr("Trailer"), clip: tr("Clip"), short: tr("Short film"), scene: tr("Scene"), deletedscene: tr("Deleted scene"), behindthescenes: tr("Behind the scenes"), interview: tr("Interview"), featurette: tr("Featurette")}[lcase(kind)])
+  end function
+
+  ' "7.9 IMDb   91% Rotten Tomatoes"
+  function score(value as dynamic, from as string, ofHundred as boolean) as string
+    if number(value) <= 0 then return ""
+    if ofHundred then return cint(number(value)).toStr() + "% " + from
+    return (cint(number(value) * 10) / 10).toStr() + " " + from
+  end function
+
   ' true or false when both have a public id from the same database, like "tmdb:603". Otherwise invalid.
   function agree(a as object, b as object) as dynamic
     common = false

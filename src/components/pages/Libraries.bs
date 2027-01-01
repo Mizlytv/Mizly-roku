@@ -20,11 +20,7 @@ sub init()
   m.grid.observeField("itemFocused", "onFocused")
   m.grid.observeField("itemSelected", "onPicked")
   m.found = []
-  k = m.global.look.size
-  wide = cint(210 * k)
-  m.grid.numColumns = cint(7 / k - 0.3)
-  m.grid.itemSize = [wide, cint(315 * k) + 76]
-  m.grid.itemSpacing = [(1728 - m.grid.numColumns * wide) / (m.grid.numColumns - 1), 32]
+  sizeGrid(m.grid)
 end sub
 
 sub open()

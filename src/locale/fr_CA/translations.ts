@@ -129,5 +129,27 @@
     <message><source>Libraries</source><translation>Bibliothèques</translation></message>
     <message><source>Hidden</source><translation>Masquée</translation></message>
     <message><source>Shown</source><translation>Visible</translation></message>
+    <message><source>Trailer</source><translation>Bande-annonce</translation></message>
+    <message><source>Clip</source><translation>Extrait</translation></message>
+    <message><source>Short film</source><translation>Court métrage</translation></message>
+    <message><source>Scene</source><translation>Scène</translation></message>
+    <message><source>Deleted scene</source><translation>Scène coupée</translation></message>
+    <message><source>Behind the scenes</source><translation>Dans les coulisses</translation></message>
+    <message><source>Interview</source><translation>Interview</translation></message>
+    <message><source>Featurette</source><translation>Reportage</translation></message>
+    <message><source>Viewers</source><translation>Public</translation></message>
+    <message><source>Critics</source><translation>Critiques</translation></message>
+    <message><source>audience</source><translation>public</translation></message>
+    <message><source>Director</source><translation>Réalisation</translation></message>
+    <message><source>Writer</source><translation>Scénario</translation></message>
+    <message><source>1 title</source><translation>1 titre</translation></message>
+    <message><source>^1 titles</source><translation>^1 titres</translation></message>
+    <message><source>Trailers and extras</source><translation>Bandes-annonces et bonus</translation></message>
+    <message><source>Cast and crew</source><translation>Distribution</translation></message>
+    <message><source>Collections</source><translation>Collections</translation></message>
+    <message><source>For You</source><translation>Pour vous</translation></message>
+    <message><source>Because you're watching ^1</source><translation>Parce que vous regardez ^1</translation></message>
+    <message><source>Top rated in ^1</source><translation>Les mieux notés dans ^1</translation></message>
+    <message><source>Nothing to suggest yet.</source><translation>Aucune suggestion pour l'instant.</translation></message>
   </context>
 </TS>

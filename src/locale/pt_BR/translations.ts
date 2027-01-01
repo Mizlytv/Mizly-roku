@@ -129,5 +129,27 @@
     <message><source>Libraries</source><translation>Bibliotecas</translation></message>
     <message><source>Hidden</source><translation>Oculta</translation></message>
     <message><source>Shown</source><translation>Visível</translation></message>
+    <message><source>Trailer</source><translation>Trailer</translation></message>
+    <message><source>Clip</source><translation>Clipe</translation></message>
+    <message><source>Short film</source><translation>Curta-metragem</translation></message>
+    <message><source>Scene</source><translation>Cena</translation></message>
+    <message><source>Deleted scene</source><translation>Cena excluída</translation></message>
+    <message><source>Behind the scenes</source><translation>Bastidores</translation></message>
+    <message><source>Interview</source><translation>Entrevista</translation></message>
+    <message><source>Featurette</source><translation>Minidocumentário</translation></message>
+    <message><source>Viewers</source><translation>Público</translation></message>
+    <message><source>Critics</source><translation>Crítica</translation></message>
+    <message><source>audience</source><translation>público</translation></message>
+    <message><source>Director</source><translation>Direção</translation></message>
+    <message><source>Writer</source><translation>Roteiro</translation></message>
+    <message><source>1 title</source><translation>1 título</translation></message>
+    <message><source>^1 titles</source><translation>^1 títulos</translation></message>
+    <message><source>Trailers and extras</source><translation>Trailers e extras</translation></message>
+    <message><source>Cast and crew</source><translation>Elenco e equipe</translation></message>
+    <message><source>Collections</source><translation>Coleções</translation></message>
+    <message><source>For You</source><translation>Para você</translation></message>
+    <message><source>Because you're watching ^1</source><translation>Porque você está vendo ^1</translation></message>
+    <message><source>Top rated in ^1</source><translation>Mais bem avaliados em ^1</translation></message>
+    <message><source>Nothing to suggest yet.</source><translation>Nenhuma sugestão ainda.</translation></message>
   </context>
 </TS>

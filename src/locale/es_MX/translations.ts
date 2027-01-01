@@ -129,5 +129,27 @@
     <message><source>Libraries</source><translation>Bibliotecas</translation></message>
     <message><source>Hidden</source><translation>Oculta</translation></message>
     <message><source>Shown</source><translation>Visible</translation></message>
+    <message><source>Trailer</source><translation>Tráiler</translation></message>
+    <message><source>Clip</source><translation>Clip</translation></message>
+    <message><source>Short film</source><translation>Cortometraje</translation></message>
+    <message><source>Scene</source><translation>Escena</translation></message>
+    <message><source>Deleted scene</source><translation>Escena eliminada</translation></message>
+    <message><source>Behind the scenes</source><translation>Detrás de cámaras</translation></message>
+    <message><source>Interview</source><translation>Entrevista</translation></message>
+    <message><source>Featurette</source><translation>Reportaje</translation></message>
+    <message><source>Viewers</source><translation>Público</translation></message>
+    <message><source>Critics</source><translation>Crítica</translation></message>
+    <message><source>audience</source><translation>público</translation></message>
+    <message><source>Director</source><translation>Dirección</translation></message>
+    <message><source>Writer</source><translation>Guion</translation></message>
+    <message><source>1 title</source><translation>1 título</translation></message>
+    <message><source>^1 titles</source><translation>^1 títulos</translation></message>
+    <message><source>Trailers and extras</source><translation>Tráileres y extras</translation></message>
+    <message><source>Cast and crew</source><translation>Reparto y equipo</translation></message>
+    <message><source>Collections</source><translation>Colecciones</translation></message>
+    <message><source>For You</source><translation>Para ti</translation></message>
+    <message><source>Because you're watching ^1</source><translation>Porque estás viendo ^1</translation></message>
+    <message><source>Top rated in ^1</source><translation>Mejor valoradas en ^1</translation></message>
+    <message><source>Nothing to suggest yet.</source><translation>Todavía no hay sugerencias.</translation></message>
   </context>
 </TS>

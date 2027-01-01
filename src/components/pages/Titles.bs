@@ -1,0 +1,54 @@
+' All collections, what's in one, or what somebody is in: {title, do, id, server}. Without a server, all of them are asked.
+import "pkg:/source/util.bs"
+import "pkg:/source/scene.bs"
+import "pkg:/source/cards.bs"
+
+sub init()
+  m.grid = m.top.findNode("grid")
+  m.note = m.top.findNode("note")
+  m.grid.observeField("itemSelected", "onPicked")
+  sizeGrid(m.grid)
+  m.cards = []
+end sub
+
+sub open()
+  a = m.top.args
+  say(m.top.findNode("title"), a.title)
+  m.note.text = tr("Loading…")
+  m.by = {}
+  m.work = []
+  m.left = 0
+  for each s in m.global.servers
+    if a.server = invalid or a.server = s.id
+      m.left++
+      m.work.push(work({do: a.do, server: s, id: text(a.id)}, "onFound"))
+    end if
+  end for
+end sub
+
+sub awake()
+  m.grid.setFocus(true)
+end sub
+
+sub onFound(e as object)
+  a = e.getData()
+  m.left--
+  if a.items <> invalid then m.by[a.ask.server.id] = a.items
+  if m.left > 0 then return
+  all = []
+  for each s in m.global.servers
+    if m.by[s.id] <> invalid then all.append(m.by[s.id])
+  end for
+  m.cards = cards.oneEach(all, orderOf())
+  root = createObject("roSGNode", "ContentNode")
+  for each c in m.cards
+    root.createChild("ContentNode").addFields({card: c, episodes: false})
+  end for
+  m.grid.content = root
+  m.note.text = pick(m.cards.count() > 0, "", text(a.error, tr("Nothing in here.")))
+end sub
+
+sub onPicked()
+  c = m.cards[m.grid.itemSelected]
+  if c.kind = "collection" then m.top.go = {page: "Titles", args: {title: c.title, do: "collection", id: c.id, server: c.server}} else m.top.go = {page: "Title", args: {card: c}}
+end sub

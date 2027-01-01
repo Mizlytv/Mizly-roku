@@ -175,6 +175,7 @@ sub follow()
 end sub
 
 sub report(state as string, paused as boolean)
+  if m.top.args.extra = true then return ' nobody needs to go on with a trailer
   m.saidAt = m.at
   m.told.push(work({do: "remember", server: serverOf(m.top.args.server), item: m.item, play: m.play, state: state, at: m.at, paused: paused}, "onReported"))
 end sub

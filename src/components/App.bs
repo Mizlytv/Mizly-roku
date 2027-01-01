@@ -35,7 +35,7 @@ sub show(name as string, args as object, root as boolean)
       m.pages.removeChild(m.stack.pop())
     end while
     m.bar.visible = m.global.servers.count() > 0
-    m.bar.page = pick(name = "Libraries", args.page, name)
+    m.bar.page = text(args.page, name)
   else
     m.stack.peek().visible = false
     m.bar.visible = false
@@ -75,6 +75,10 @@ sub onBar()
     m.stack.peek().callFunc("awake")
   else if to_ = "Movies" or to_ = "Shows"
     show("Libraries", {page: to_, kind: pick(to_ = "Movies", "movie", "show")}, true)
+  else if to_ = "Collections"
+    show("Titles", {page: to_, title: tr("Collections"), do: "collections"}, true)
+  else if to_ = "ForYou"
+    show("Home", {page: to_}, true)
   else
     show(to_, {}, true)
   end if

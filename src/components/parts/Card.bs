@@ -70,5 +70,10 @@ sub onFocus()
   here = m.top.rowListHasFocus or m.top.gridHasFocus
   m.ring.opacity = 0
   if not here then return
+  if m.top.gridHasFocus ' a grid cuts off what's outside of the poster
+    m.ring.translation = [0, 0]
+    m.ring.width = m.top.width
+    m.ring.height = m.top.height - 76
+  end if
   if m.top.gridHasFocus then m.ring.opacity = m.top.focusPercent else m.ring.opacity = m.top.focusPercent * m.top.rowFocusPercent
 end sub

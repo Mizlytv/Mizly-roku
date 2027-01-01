@@ -133,16 +133,55 @@ namespace emby
     return emby.list(s, net.one(emby.ask(s, "/Items/" + id + "/Similar", {"Limit": 14, "Fields": "ProviderIds,Overview,Width,Height,Genres"})))
   end function
 
+  function extras(s as object, id as string) as object
+    out = []
+    answers = net.all([emby.ask(s, "/Items/" + id + "/LocalTrailers"), emby.ask(s, "/Items/" + id + "/SpecialFeatures")], 5000)
+    for n = 0 to 1
+      if type(answers[n].data) = "roArray"
+        for each x in answers[n].data
+          name = pick(n = 0, tr("Trailer"), cards.extraName(text(x.ExtraType)))
+          if name <> "" then out.push(cards.other(s, "extra", text(x.Id), text(x.Name, name), name, emby.picture(s, text(x.Id), "Primary", 600)))
+        end for
+      end if
+    end for
+    return out
+  end function
+
+  function person(s as object, name as string) as object
+    return emby.list(s, net.one(emby.ask(s, "/Items", {"Person": name, "Recursive": "true", "Fields": "ProviderIds,Overview,Width,Height,Genres", "IncludeItemTypes": "Movie,Series", "SortBy": "PremiereDate,SortName", "SortOrder": "Descending", "Limit": 100})))
+  end function
+
+  function collections(s as object) as object
+    out = []
+    a = net.one(emby.ask(s, "/Items", {"Recursive": "true", "IncludeItemTypes": "BoxSet", "SortBy": "SortName", "Fields": "ChildCount", "Limit": 300}))
+    if a?.Items = invalid then return out
+    for each i in a.Items
+      out.push(cards.other(s, "collection", text(i.Id), text(i.Name), titles(number(i.ChildCount)), emby.picture(s, text(i.Id), "Primary", 330)))
+    end for
+    return out
+  end function
+
+  function collection(s as object, id as string) as object
+    return emby.list(s, net.one(emby.ask(s, "/Items", {"ParentId": id, "Fields": "ProviderIds,Overview,Width,Height,Genres", "SortBy": "PremiereDate,SortName", "Limit": 300})))
+  end function
+
   function search(s as object, words as string) as object
     return emby.list(s, net.one(emby.ask(s, "/Items", {"SearchTerm": words, "Recursive": "true", "Fields": "ProviderIds,Overview,Width,Height,Genres", "IncludeItemTypes": "Movie,Series", "Limit": 20})))
   end function
 
   function item(s as object, id as string) as object
-    page = net.one(emby.ask(s, "/Items", {"Ids": id, "Fields": "Overview,MediaSources,MediaStreams,ProviderIds,Genres"}))
+    page = net.one(emby.ask(s, "/Items", {"Ids": id, "Fields": "Overview,MediaSources,MediaStreams,ProviderIds,Genres,People,CommunityRating,CriticRating"}))
     if page?.Items = invalid or page.Items.count() = 0 then throw net.problem(404)
     i = page.Items[0]
     out = emby.card(s, i)
     out.append({resume: number(i.UserData?.PlaybackPositionTicks) / 10000000, length: number(i.RunTimeTicks) / 10000000, rated: text(i.OfficialRating), year: text(i.ProductionYear), audio: [], subs: [], seasons: [], file: "", saved: i.UserData?.IsFavorite = true})
+    out.scores = [cards.score(i.CommunityRating, tr("Viewers"), false), cards.score(i.CriticRating, tr("Critics"), true)]
+    out.people = []
+    if i.People <> invalid
+      for each p in i.People
+        if out.people.count() < 20 then out.people.push(cards.other(s, "person", text(p.Id), text(p.Name), text(p.Role, text(p.Type)), pick(text(p.PrimaryImageTag) = "", "", emby.picture(s, text(p.Id), "Primary", 330))))
+      end for
+    end if
     if out.kind = "episode" then out.show = text(i.SeriesId)
     if out.kind = "show"
       parts = net.one(emby.ask(s, "/Shows/" + id + "/Episodes", {"Fields": "Overview"}))

@@ -3,7 +3,7 @@ import "pkg:/source/util.bs"
 import "pkg:/source/scene.bs"
 
 sub init()
-  for each id in ["over", "title", "logo", "frame", "rated", "line", "words"]
+  for each id in ["over", "title", "logo", "frame", "rated", "line", "scores", "words"]
     m[id] = m.top.findNode(id)
   end for
   m.logo.observeField("loadStatus", "onLogo")
@@ -14,8 +14,9 @@ sub onAbout()
   say(m.over, text(a.over))
   say(m.title, text(a.title))
   say(m.line, text(a.line))
+  say(m.scores, text(a.scores))
   say(m.words, text(a.words))
-  m.words.maxLines = m.top.lines
+  m.words.maxLines = m.top.lines - pick(text(a.scores) <> "", 1, 0)
   m.rated.width = 0
   m.rated.text = text(a.rated)
   if m.logo.uri <> text(a.logo)
@@ -57,5 +58,7 @@ sub place()
   end if
   m.line.translation = [x, y]
   if m.line.text <> "" or m.frame.visible then y += 52
+  m.scores.translation = [0, y]
+  if m.scores.text <> "" then y += 46
   m.words.translation = [0, y]
 end sub

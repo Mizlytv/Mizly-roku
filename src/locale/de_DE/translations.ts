@@ -129,5 +129,27 @@
     <message><source>Libraries</source><translation>Bibliotheken</translation></message>
     <message><source>Hidden</source><translation>Ausgeblendet</translation></message>
     <message><source>Shown</source><translation>Sichtbar</translation></message>
+    <message><source>Trailer</source><translation>Trailer</translation></message>
+    <message><source>Clip</source><translation>Clip</translation></message>
+    <message><source>Short film</source><translation>Kurzfilm</translation></message>
+    <message><source>Scene</source><translation>Szene</translation></message>
+    <message><source>Deleted scene</source><translation>Gelöschte Szene</translation></message>
+    <message><source>Behind the scenes</source><translation>Hinter den Kulissen</translation></message>
+    <message><source>Interview</source><translation>Interview</translation></message>
+    <message><source>Featurette</source><translation>Featurette</translation></message>
+    <message><source>Viewers</source><translation>Publikum</translation></message>
+    <message><source>Critics</source><translation>Kritik</translation></message>
+    <message><source>audience</source><translation>Publikum</translation></message>
+    <message><source>Director</source><translation>Regie</translation></message>
+    <message><source>Writer</source><translation>Drehbuch</translation></message>
+    <message><source>1 title</source><translation>1 Titel</translation></message>
+    <message><source>^1 titles</source><translation>^1 Titel</translation></message>
+    <message><source>Trailers and extras</source><translation>Trailer und Extras</translation></message>
+    <message><source>Cast and crew</source><translation>Besetzung</translation></message>
+    <message><source>Collections</source><translation>Sammlungen</translation></message>
+    <message><source>For You</source><translation>Für dich</translation></message>
+    <message><source>Because you're watching ^1</source><translation>Weil du ^1 schaust</translation></message>
+    <message><source>Top rated in ^1</source><translation>Am besten bewertet in ^1</translation></message>
+    <message><source>Nothing to suggest yet.</source><translation>Noch keine Vorschläge.</translation></message>
   </context>
 </TS>

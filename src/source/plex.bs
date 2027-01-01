@@ -151,6 +151,88 @@ namespace plex
     return out
   end function
 
+  ' Plex only says who gave a rating by the picture that goes with it.
+  function scores(it as object) as object
+    all = it["Rating"]
+    if type(all) <> "roArray" then all = [{image: it.ratingImage, value: it["rating"], type: "critic"}, {image: it.audienceRatingImage, value: it.audienceRating, type: "audience"}]
+    out = []
+    for each r in all
+      from = text(r.image).split("://")[0]
+      if from = "rottentomatoes" then out.push(cards.score(number(r.value) * 10, pick(text(r.type) = "audience", "RT " + tr("audience"), "Rotten Tomatoes"), true))
+      if from = "imdb" then out.push(cards.score(r.value, "IMDb", false))
+      if from = "themoviedb" then out.push(cards.score(r.value, "TMDB", false))
+    end for
+    return out
+  end function
+
+  function extras(s as object, id as string) as object
+    out = []
+    a = net.one(plex.ask(s, "/library/metadata/" + id, {"includeExtras": 1}))
+    found = a?.MediaContainer?.Metadata?[0]?.Extras?.Metadata
+    if found = invalid then return out
+    for each x in found
+      name = cards.extraName(text(x.subtype))
+      if name <> "" then out.push(cards.other(s, "extra", text(x.ratingKey), text(x.title, name), name, plex.picture(s, text(x.thumb), 600, 338)))
+    end for
+    return out
+  end function
+
+  ' Plex only knows people by a number, which its search tells.
+  function person(s as object, name as string) as object
+    a = net.one(plex.ask(s, "/hubs/search", {query: name, limit: 10}))
+    wants = []
+    if a?.MediaContainer?.Hub <> invalid
+      mine = plex.libraries(s)
+      for each h in a.MediaContainer.Hub
+        if (h.type = "actor" or h.type = "director") and h.Directory <> invalid
+          for each d in h.Directory
+            if lcase(text(d.tag)) = lcase(name) and wants.count() < 12
+              for each l in mine
+                q = {type: pick(l.kind = "movie", 1, 2), sort: "year:desc", "includeGuids": 1, "X-Plex-Container-Start": 0, "X-Plex-Container-Size": 100}
+                q[h.type] = text(d.id)
+                wants.push(plex.ask(s, "/library/sections/" + l.id + "/all", q))
+              end for
+            end if
+          end for
+        end if
+      end for
+    end if
+    return plex.together(s, net.all(wants))
+  end function
+
+  ' The titles of several answers, each once.
+  function together(s as object, answers as object) as object
+    out = []
+    seen = {}
+    for each a in answers
+      for each c in plex.list(s, a.data?.MediaContainer?.Metadata)
+        if seen[c.id] = invalid then out.push(c)
+        seen[c.id] = true
+      end for
+    end for
+    return out
+  end function
+
+  function collections(s as object) as object
+    out = []
+    wants = []
+    for each l in plex.libraries(s)
+      wants.push(plex.ask(s, "/library/sections/" + l.id + "/collections"))
+    end for
+    for each a in net.all(wants)
+      if a.data?.MediaContainer?.Metadata <> invalid
+        for each i in a.data.MediaContainer.Metadata
+          out.push(cards.other(s, "collection", text(i.ratingKey), text(i.title), titles(number(i.childCount)), plex.picture(s, text(i.thumb, text(i.composite)), 330, 495)))
+        end for
+      end if
+    end for
+    return out
+  end function
+
+  function collection(s as object, id as string) as object
+    return plex.list(s, net.one(plex.ask(s, "/library/collections/" + id + "/children", {"includeGuids": 1}))?.MediaContainer?.Metadata)
+  end function
+
   function search(s as object, words as string) as object
     out = []
     a = net.one(plex.ask(s, "/hubs/search", {query: words, limit: 20, "includeGuids": 1}))
@@ -162,11 +244,20 @@ namespace plex
   end function
 
   function item(s as object, id as string) as object
-    a = net.one(plex.ask(s, "/library/metadata/" + id, {"includeGuids": 1, "includeMarkers": 1}))
+    a = net.one(plex.ask(s, "/library/metadata/" + id, {"includeGuids": 1, "includeMarkers": 1, "includeExtras": 1}))
     if a?.MediaContainer?.Metadata = invalid or a.MediaContainer.Metadata.count() = 0 then throw net.problem(404)
     it = a.MediaContainer.Metadata[0]
     out = plex.card(s, it)
     out.append({resume: number(it.viewOffset) / 1000, length: number(it.duration) / 1000, rated: text(it.contentRating), year: text(it.year), audio: [], subs: [], seasons: [], file: ""})
+    out.scores = plex.scores(it)
+    out.people = []
+    for each who in [[it.Director, tr("Director")], [it.Writer, tr("Writer")], [it.Role, ""]]
+      if type(who[0]) = "roArray"
+        for each p in who[0]
+          if out.people.count() < 20 then out.people.push(cards.other(s, "person", "", text(p.tag), text(p.role, who[1]), text(p.thumb)))
+        end for
+      end if
+    end for
     if out.kind = "episode" then out.show = text(it.grandparentRatingKey)
     if out.kind = "show"
       all = net.one(plex.ask(s, "/library/metadata/" + id + "/allLeaves"))

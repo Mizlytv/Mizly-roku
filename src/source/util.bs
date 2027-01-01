@@ -79,6 +79,12 @@ sub savePref(name as string, value as dynamic)
   section.flush()
 end sub
 
+function titles(n as dynamic) as string
+  if n < 1 then return ""
+  if n = 1 then return tr("1 title")
+  return with_("^1 titles", cint(n).toStr())
+end function
+
 ' Whether they turned this library off.
 function hides(server as string, library as string) as boolean
   for each h in prefs().hidden

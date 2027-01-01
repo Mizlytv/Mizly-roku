@@ -42,6 +42,14 @@ function result(a as object) as object
     if isPlex then out.items = plex.search(s, a.words) else out.items = emby.search(s, a.words)
   else if a.do = "like"
     if isPlex then out.items = plex.like(s, a.id) else out.items = emby.like(s, a.id)
+  else if a.do = "extras"
+    if isPlex then out.items = plex.extras(s, a.id) else out.items = emby.extras(s, a.id)
+  else if a.do = "person"
+    if isPlex then out.items = plex.person(s, a.id) else out.items = emby.person(s, a.id)
+  else if a.do = "collections"
+    if isPlex then out.items = plex.collections(s) else out.items = emby.collections(s)
+  else if a.do = "collection"
+    if isPlex then out.items = plex.collection(s, a.id) else out.items = emby.collection(s, a.id)
   else if a.do = "item"
     if isPlex then out.item = plex.item(s, a.id) else out.item = emby.item(s, a.id)
   else if a.do = "play"

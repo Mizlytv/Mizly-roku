@@ -17,6 +17,15 @@ function serverOf(id as string) as dynamic
   return invalid
 end function
 
+' As many posters next to each other as fit, in the size they chose.
+sub sizeGrid(grid as object)
+  k = m.global.look.size
+  wide = cint(210 * k)
+  grid.numColumns = cint(7 / k - 0.3)
+  grid.itemSize = [wide, cint(315 * k) + 76]
+  grid.itemSpacing = [(1728 - grid.numColumns * wide) / (grid.numColumns - 1), 32]
+end sub
+
 ' Lower goes first.
 function orderOf() as object
   out = {}

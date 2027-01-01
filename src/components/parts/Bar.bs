@@ -1,7 +1,7 @@
 ' Where to go, at the top of the main pages.
 sub init()
-  m.names = ["Search", "Home", "Movies", "Shows", "Settings"]
-  words = ["", tr("Home"), tr("Movies"), tr("Shows"), ""]
+  m.names = ["Search", "Home", "Movies", "Shows", "Collections", "ForYou", "Settings"]
+  words = ["", tr("Home"), tr("Movies"), tr("Shows"), tr("Collections"), tr("For You"), ""]
   m.items = []
   font = createObject("roSGNode", "Font")
   font.uri = "pkg:/fonts/Medium.ttf"
@@ -9,7 +9,7 @@ sub init()
   backs = m.top.createChild("Group")
   m.glide = m.top.createChild("Glide")
   x = 0
-  for n = 0 to 4
+  for n = 0 to 6
     back = backs.createChild("Poster")
     back.uri = "pkg:/images/pill.9.png"
     back.height = 66
@@ -31,8 +31,8 @@ sub init()
     x += back.width + 10
   end for
   ' All but the last one in the middle, and Settings at the right.
-  start = (1920 - m.items[4].x + 10) / 2
-  m.items[4].x = 1758 - start
+  start = (1920 - m.items[6].x + 10) / 2
+  m.items[6].x = 1758 - start
   for each i in m.items
     i.x += start
     i.back.translation = [i.x, 43]
@@ -46,7 +46,7 @@ end sub
 
 sub onFocus()
   if m.top.hasFocus()
-    for n = 0 to 4
+    for n = 0 to 6
       if m.names[n] = m.top.page then m.at = n
     end for
   end if
@@ -55,7 +55,7 @@ end sub
 
 sub paint()
   here = m.top.hasFocus()
-  for n = 0 to 4
+  for n = 0 to 6
     i = m.items[n]
     on_ = here and n = m.at
     i.back.opacity = 0
@@ -74,7 +74,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
   if key = "left" or key = "right"
     if key = "left" then m.at = m.at - 1 else m.at = m.at + 1
     if m.at < 0 then m.at = 0
-    if m.at > 4 then m.at = 4
+    if m.at > 6 then m.at = 6
     paint()
     return true
   end if

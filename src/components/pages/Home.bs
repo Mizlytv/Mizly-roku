@@ -14,6 +14,10 @@ sub init()
 end sub
 
 sub open()
+  if m.top.args.page = "ForYou"
+    gather()
+    return
+  end if
   m.rows = {}
   m.errors = []
   m.shown = ""
@@ -27,6 +31,10 @@ end sub
 
 ' Also after coming back from a film, because places have changed.
 sub awake()
+  if m.top.args.page = "ForYou"
+    m.shelves.setFocus(true)
+    return
+  end if
   m.errors = []
   m.left = m.global.servers.count()
   m.work = []
@@ -34,6 +42,62 @@ sub awake()
     m.work.push(work({do: "rows", server: s}, "onRows"))
   end for
   m.shelves.setFocus(true)
+end sub
+
+' For You: the best they haven't seen from each library, and what's like the films they're in the middle of.
+sub gather()
+  m.errors = []
+  m.work = []
+  m.lists = []
+  m.shown = ""
+  m.left = m.global.servers.count()
+  for each s in m.global.servers
+    m.work.push(work({do: "libraries", server: s}, "onShelves"))
+  end for
+  m.note.text = tr("Loading…")
+  old = parseJson(readAsciiFile(LAST_HOME))
+  n = 0
+  for each s in m.global.servers
+    rows = old?[s.id]
+    if rows <> invalid
+      for each r in rows
+        if r.title = tr("Continue Watching")
+          for each c in r.items
+            if n < 4 and c.kind = "movie"
+              n++
+              more({do: "like", server: s, id: c.id}, with_("Because you're watching ^1", c.title))
+            end if
+          end for
+        end if
+      end for
+    end if
+  end for
+end sub
+
+sub more(ask as object, title as string)
+  ask.title = title
+  ask.place = m.lists.count()
+  m.lists.push([])
+  m.left++
+  m.work.push(work(ask, "onList"))
+end sub
+
+sub onShelves(e as object)
+  a = e.getData()
+  m.left--
+  if a.libraries <> invalid
+    for each l in a.libraries
+      if not hides(l.server, l.id) then more({do: "items", server: a.ask.server, library: l.id, kind: l.kind, start: 0, size: 24, look: {sort: "rating", genre: "", unseen: true}}, with_("Top rated in ^1", l.title))
+    end for
+  end if
+  if m.left = 0 then paint()
+end sub
+
+sub onList(e as object)
+  a = e.getData()
+  m.left--
+  if a.items <> invalid then m.lists[a.ask.place] = {title: a.ask.title, wide: false, items: a.items}
+  if m.left = 0 then paint()
 end sub
 
 sub onRows(e as object)
@@ -58,7 +122,12 @@ end sub
 
 sub paint()
   all = []
-  for each s in m.global.servers
+  if m.lists <> invalid
+    for each l in m.lists
+      if l.items <> invalid then all.push(l)
+    end for
+  end if
+  for each s in pick(m.lists = invalid, m.global.servers, [])
     if m.rows[s.id] <> invalid
       for each r in m.rows[s.id]
         if not hides(s.id, text(r.library)) then all.push(r)
@@ -76,7 +145,7 @@ sub paint()
     else if m.errors.count() > 0
       m.note.text = m.errors.join(chr(10))
     else
-      m.note.text = tr("Your servers have no movies or shows yet.")
+      m.note.text = pick(m.lists = invalid, tr("Your servers have no movies or shows yet."), tr("Nothing to suggest yet."))
     end if
   end if
 end sub

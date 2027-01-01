@@ -36,7 +36,7 @@ await until("Plex on the home page", () => count("/hubs/promoted")); const waite
 assert.equal(last("/pins/2")!.query.get("code"), LONG); step("Plex with a code")
 
 const add = async (port: number, ups: number) => {
-  await press("up", "up", ...Array(4).fill("right"), "ok"); await sleep(1500)
+  await press("up", "up", ...Array(5).fill("right"), "ok"); await sleep(1500)
   await press("up", ...Array(4).fill("right"), ...Array(ups + 1).fill("down"), "ok"); await sleep(1500)
   await press("down", "ok"); await sleep(4000)
   await type("127.0.0.1:" + port); await press("down", "down", "down", "down", "ok")
@@ -81,16 +81,19 @@ await press("up", "right", "ok"); await until("watched on the server", () => hea
 await sleep(1500); await press("right", "ok"); await until("a favorite on the server", () => heard.some(h => h.path === "/UserFavoriteItems/show" && h.method === "POST")); step("favorites")
 
 // Settings, from Home: skip intros by themselves, a lower quality, and English subtitles.
-await press("back", "back"); await sleep(3000); await press("up", "up", ...Array(4).fill("right"), "ok"); await sleep(1500); shot("17-settings")
+await press("back", "back"); await sleep(3000); await press("up", "up", ...Array(5).fill("right"), "ok"); await sleep(1500); shot("17-settings")
 await press("ok", ...Array(4).fill("down"), "ok"); await sleep(1000); await press("down", "down", "down", "ok"); await sleep(1000); shot("17-chosen")
 await press(...Array(5).fill("up"), "right", "down", "down", "ok"); await sleep(1000); shot("17-languages"); await press("down", "ok"); await sleep(1000); shot("17-subtitles")
 await press("up", "up", "right", "down", "ok"); await sleep(700); await press("down", "ok"); await sleep(700); shot("17-appearance")
 await press("up", "right"); await sleep(1500); await press("down", "ok"); await sleep(700); shot("17-libraries"); await press("ok", "up", "right"); await sleep(700); shot("17-servers")
-await press("up", "left", "left", "left", "ok"); await sleep(4000); step("settings")
+await press("up", ...Array(5).fill("left"), "ok"); await sleep(4000); step("settings")
 
 // A film that's on Plex and both Jellyfins, and starts where they stopped.
 await sleep(1000); shot("13-home")
-player.film = undefined; await press("ok"); await sleep(3000); shot("14-title"); await press("down"); await sleep(1200); await press("ok"); await until("a page of one like it", () => count("/related") > 1); await sleep(2000); shot("14-like"); await press("back"); await sleep(1500); step("titles like this one"); await press("up", "ok")
+player.film = undefined; await press("ok"); await sleep(3000); shot("14-title"); await press("down", "ok"); await until("the trailer", () => player.film?.url.includes("/library/parts/31/")); await sleep(800); await press("back"); await sleep(1500)
+assert.ok(!heard.some(h => h.path === "/:/timeline"), "a trailer isn't something to go on with"); player.film = undefined; step("a trailer")
+await press("down"); await sleep(600); shot("14-cast"); await press("right", "ok"); await until("what else she's in, on every server", () => heard.some(h => h.query.get("actor") === "55") && count("/Items", "Den") && heard.some(h => h.query.get("Person") === "Ann Lee")); await sleep(1500); shot("14-person"); await press("back"); await sleep(1500); step("what else somebody is in")
+await press("down", "ok"); await until("a page of one like it", () => count("/related") > 1); await sleep(2000); shot("14-like"); await press("back"); await sleep(1500); step("titles like this one"); await press("up", "up", "up", "ok")
 await until("Copper Sky from Plex", () => player.film?.url.includes("9003/library/parts/31/file.mkv")); assert.equal(last("/decision")!.query.get("directPlay"), "1")
 player.says("playing", 1805); await until("Plex to know", () => heard.some(h => h.path === "/:/timeline" && h.query.get("state") === "playing" && h.query.get("ratingKey") === "704")); step("Plex plays the file itself")
 await press("back"); await until("Plex to know it stopped", () => heard.some(h => h.path === "/:/timeline" && h.query.get("state") === "stopped")); await sleep(2000)
@@ -98,6 +101,12 @@ await press(...Array(3).fill("right"), "ok"); await sleep(1500); shot("15-subtit
 player.film = undefined; await press("down", "ok"); await sleep(500); await press("left", "left", "left", "ok")
 await until("picture subtitles burned in", () => player.film?.url.includes("subtitles=burn")); step("subtitles")
 await press("back"); await sleep(1500); await press("back"); await sleep(1500)
+
+// The other pages in the menu.
+await press("up", "up", "right", "right", "right", "ok"); await until("collections of every server", () => heard.some(h => h.path.endsWith("/collections")) && heard.some(h => h.query.get("IncludeItemTypes") === "BoxSet")); await sleep(1500); shot("18-collections")
+await press("ok"); await until("what's in one", () => heard.some(h => h.path.endsWith("/children"))); await sleep(1500); shot("18-collection"); await press("back"); await sleep(1000); step("collections")
+await press("up", "right", "ok"); await until("the best ones", () => heard.some(h => h.query.get("sort") === "audienceRating:desc") && count("/Similar") > 0); await sleep(3000); shot("18-foryou"); step("For You")
+await press("up", "up", ...Array(4).fill("left"), "ok"); await sleep(3000)
 
 // Home as it was last time is there before any server answered.
 await press("back", "ok"); await sleep(4000); hold.ms = 6000
