@@ -91,6 +91,7 @@ export function plex(name: string, id: string, port: number, has: number[]) {
     if (p === "/library/collections/705/children") return box({Metadata: all().slice(1)})
     if (p.endsWith("/related")) return box({Hub: [{title: "More with somebody", Metadata: all()}, {title: "More like it", Metadata: all().slice(1)}]})
     if (p.startsWith("/library/metadata/")) return box({Metadata: [...all(), {...plexFilm(3), ratingKey: "790", type: "clip"}].filter(i => p.endsWith(i.ratingKey))})
+    if (p.startsWith("/photo/") && q.get("url")!.includes("/705/") && !q.get("again")) return 503   // too much at once
     if (p.startsWith("/photo/")) return picture("f" + Number(/(\d+)\/(thumb|art)/.exec(q.get("url")!)![1]) % 100, q.get("url")!.endsWith("art"))
     if (p.endsWith("/decision")) return box({generalDecisionCode: 1000})
     return {}
