@@ -12,6 +12,7 @@ sub init()
   m.sub_ = ""
   m.like = invalid
   m.extras = invalid
+  m.show = invalid ' the one an episode is from
 end sub
 
 sub open()
@@ -54,15 +55,46 @@ sub onItem(e as object)
   end if
   m.item = a.item
   m.global.changed = {server: m.card.server, id: m.card.id, seen: m.item.seen, percent: m.item.percent}
+  fromShow()
   paint(m.item)
   actions()
   if m.item.kind = "show" then seasons() else fill()
-  if m.fresh and m.item.kind <> "episode" then m.liking = work({do: "like", server: serverOf(m.item.server), id: m.item.id}, "onLike")
+  one = pick(m.item.kind = "episode", text(m.item.show), m.item.id)
+  if m.item.kind = "episode" and one <> "" then m.family = work({do: "item", server: serverOf(m.item.server), id: one}, "onShow")
+  if m.fresh and one <> "" then m.liking = work({do: "like", server: serverOf(m.item.server), id: one}, "onLike")
   if m.fresh then m.looking = work({do: "extras", server: serverOf(m.item.server), id: m.item.id}, "onExtras")
   if m.fresh and m.top.args.play = true
     if m.item.kind <> "show" then play(m.item.resume) else if m.does[0] = "next" then playNext()
   end if
   m.fresh = false
+end sub
+
+sub onShow(e as object)
+  a = e.getData()
+  if a.item = invalid or m.item.show <> a.item.id then return
+  first = m.show = invalid
+  m.show = a.item
+  fromShow()
+  paint(m.item)
+  fill()
+  if first and m.item.seasons.count() > 0
+    list = m.item.seasons[0].items
+    for n = 0 to list.count() - 1
+      if list[n].id = m.item.id then m.shelves.jumpToRowItem = [0, n]
+    end for
+  end if
+end sub
+
+' An episode's page has the rest of its season too. A server often knows little about one that's new, so what's missing comes from the show.
+sub fromShow()
+  if m.show = invalid or m.item.kind <> "episode" or m.item.show <> m.show.id then return
+  for each s in m.show.seasons
+    for each c in s.items
+      if c.id = m.item.id then m.item.seasons = [s]
+    end for
+  end for
+  if m.item.people.count() = 0 then m.item.people = m.show.people
+  if text(m.item.overview) = "" then m.item.overview = m.show.overview
 end sub
 
 function scored(all as dynamic) as string
@@ -105,6 +137,10 @@ sub actions()
   end if
   names.push(pick(i.seen, tr("Mark as unwatched"), tr("Mark as watched")))
   m.does.push("seen")
+  if i.kind = "episode" and text(i.show) <> ""
+    names.push(tr("Go to show"))
+    m.does.push("show")
+  end if
   if i.saved <> invalid and i.kind <> "episode" ' Plex has none
     names.push(pick(i.saved, tr("Remove from Favorites"), tr("Add to Favorites")))
     m.does.push("save")
@@ -184,6 +220,8 @@ sub onButton()
     play(0)
   else if what = "next"
     playNext()
+  else if what = "show"
+    m.top.go = {page: "Title", args: {card: {server: m.item.server, id: m.item.show, kind: "show"}}}
   else if what = "seen"
     m.marking = []
     for each c in m.copies ' on every server that has it
@@ -254,8 +292,13 @@ end function
 
 sub play(start as double)
   c = m.copies[m.copy]
-  m.top.go = {page: "Player", args: {server: c.server, id: c.id, audio: m.audio, sub_: m.sub_, start: start, after: []}}
+  m.top.go = {page: "Player", args: {server: c.server, id: c.id, audio: m.audio, sub_: m.sub_, start: start, after: later(c.id)}}
 end sub
+
+function later(id as string) as object
+  if m.show <> invalid then return following(m.show.seasons, id)
+  return following(m.item.seasons, id)
+end function
 
 sub playNext()
   n = nextOne()
@@ -280,17 +323,8 @@ end sub
 
 ' The ones after it follow by themselves.
 sub playEpisode(row as integer, place as integer)
-  after = []
-  for r = row to m.item.seasons.count() - 1
-    list = m.item.seasons[r].items
-    from = 0
-    if r = row then from = place + 1
-    for p = from to list.count() - 1
-      after.push(list[p].id)
-    end for
-  end for
   c = m.item.seasons[row].items[place]
-  m.top.go = {page: "Player", args: {server: c.server, id: c.id, audio: "", sub_: "", start: -1, after: after}}
+  m.top.go = {page: "Player", args: {server: c.server, id: c.id, audio: "", sub_: "", start: -1, after: later(c.id)}}
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean

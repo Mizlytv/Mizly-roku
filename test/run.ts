@@ -114,6 +114,11 @@ await press("back", "ok"); await sleep(4000); hold.ms = 6000
 await press("up", "up", "right", "ok"); await sleep(1500); await press("up", "up", "left", "ok"); await sleep(2500); shot("16-home-at-once")
 assert.ok(said.length); hold.ms = 0; await sleep(6000); step("Home is there at once")
 
+// An episode by itself: its page has the rest of the season, what its server doesn't know comes from the show, and the next one follows.
+heard.length = 0; await press("down", "down", "down", "down"); await sleep(1500); await press("ok"); await until("the episode's show", () => count("/Shows/show/Episodes") && count("/Items/show/Similar")); await sleep(3000); shot("19-episode")
+player.film = undefined; await press("ok"); await until("that episode", () => player.film?.url.includes("e1x1")); player.says("playing", 0, 2400); await sleep(1500); player.says("finished", 2400, 2400)
+await until("the one after it", () => player.film?.url.includes("e1x2")); await press("back"); await sleep(1500); step("an episode by itself")
+
 const wrong = said.filter(s => /^(error|print)/.test(s) || /Runtime/.test(s))
 assert.deepEqual(wrong, [], "the app complained")
 console.log("everything works"); done = true; stop()   // ending while it draws makes the simulator crash

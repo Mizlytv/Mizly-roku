@@ -97,6 +97,7 @@ sub onState()
     else
       m.started = true
       report("start", false)
+      if m.family = invalid and m.after.count() = 0 and text(m.item.show) <> "" then m.family = work({do: "item", server: serverOf(m.top.args.server), id: m.item.show}, "onShow") ' not from the show's page, so what comes next isn't known yet
     end if
   else if s = "paused"
     report("progress", true)
@@ -118,6 +119,11 @@ sub onState()
       stopped(text(m.video.errorMsg, tr("This film doesn't play.")))
     end if
   end if
+end sub
+
+sub onShow(e as object)
+  found = e.getData().item
+  if found <> invalid then m.after = following(found.seasons, m.item.id)
 end sub
 
 sub onPosition()

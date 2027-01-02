@@ -214,6 +214,19 @@ function seasonsOf(items as object, raw as dynamic, field as string) as object
   return out
 end function
 
+' The episodes after this one, by their ids.
+function following(all as object, id as string) as object
+  out = invalid
+  for each s in all
+    for each e in s.items
+      if out <> invalid then out.push(e.id)
+      if e.id = id then out = []
+    end for
+  end for
+  if out = invalid then return []
+  return out
+end function
+
 ' What isn't empty, next to each other.
 function listed(parts as object) as string
   out = []
