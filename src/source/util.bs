@@ -252,15 +252,16 @@ function endsAt(seconds as double) as string
   return with_("Ends ^1", hour.toStr() + ":" + right("0" + at.getMinutes().toStr(), 2) + after)
 end function
 
-' Which of a title's files to take: the one they chose, or else the sharpest that this TV can show. 4K on another one only takes longer.
+' Which of a title's files to take: the one they chose, or else the smallest that's as sharp as this TV. 4K on another one only takes longer.
 function fileFor(files as object, chosen as string) as integer
+  want = 1800
+  if val(createObject("roDeviceInfo").getVideoMode()) >= 2160 then want = 3600
   out = 0
   for n = 0 to files.count() - 1
     if files[n].id = chosen then return n
-  end for
-  if files.count() < 2 or files[0].width <= 1920 or val(createObject("roDeviceInfo").getVideoMode()) >= 2160 then return 0
-  for n = 1 to files.count() - 1
-    if files[n].width <= 1920 and (files[out].width > 1920 or files[n].width > files[out].width) then out = n
+    here = files[n].width
+    best = files[out].width
+    if (best < want and here > best) or (here >= want and here < best) then out = n
   end for
   return out
 end function

@@ -93,14 +93,14 @@ sub onShelves(e as object)
       if not hides(l.server, l.id) then more({do: "items", server: a.ask.server, library: l.id, kind: l.kind, start: 0, size: 24, look: {sort: "rating", genre: "", unseen: true}}, with_("Top rated in ^1", l.title))
     end for
   end if
-  if m.left = 0 then paint()
+  paint()
 end sub
 
 sub onList(e as object)
   a = e.getData()
   m.left--
   if a.items <> invalid then m.lists[a.ask.place] = {title: a.ask.title, wide: false, items: a.items}
-  if m.left = 0 then paint()
+  paint()
 end sub
 
 sub onRows(e as object)

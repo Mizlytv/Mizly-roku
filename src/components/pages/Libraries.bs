@@ -36,7 +36,7 @@ sub open()
       m.work.push(work({do: "libraries", server: s}, "onLibraries"))
     end if
   end for
-  if m.left = 0 then choices()
+  choices()
 end sub
 
 sub awake()
@@ -51,11 +51,13 @@ sub onLibraries(e as object)
     m.by[a.ask.server.id] = a.libraries
     keepLibraries(a.ask.server.id, a.libraries)
   end if
-  if m.left = 0 then choices()
+  choices()
 end sub
 
+' As soon as one server answered. Another that takes long or is off adds its own later, or nothing.
 sub choices()
   names = []
+  m.found = []
   for each s in m.global.servers
     if m.by[s.id] <> invalid
       for each l in m.by[s.id]
@@ -73,7 +75,13 @@ sub choices()
   m.grid.translation = [96, 346 - high]
   m.note.translation = [96, 370 - high]
   if not m.tabs.visible and m.tabs.isInFocusChain() then m.tools.setFocus(true)
-  m.note.text = pick(names.count() = 0, tr("No libraries with movies or shows."), "")
+  if m.library <> invalid
+    for n = 0 to m.found.count() - 1
+      if m.found[n].id = m.library.id and m.found[n].server = m.library.server then m.tabs.chosen = n
+    end for
+    return
+  end if
+  m.note.text = pick(names.count() > 0, "", pick(m.left > 0, tr("Loading…"), tr("No libraries with movies or shows.")))
   if names.count() > 0 then openLibrary(0)
 end sub
 

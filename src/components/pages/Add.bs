@@ -236,7 +236,7 @@ sub onAdded(e as object)
     for n = list.count() - 1 to 0 step -1
       if list[n].id = s.id then list.delete(n) ' signed in again
     end for
-    list.push({type: s.type, id: s.id, name: s.name, url: s.url, ways: s.ways, token: s.token, user: s.user})
+    list.push({type: s.type, id: s.id, name: s.name, url: s.url, ways: s.ways, token: s.token, account: text(s.account), user: s.user})
   end for
   m.global.servers = list
   saveServers(list)

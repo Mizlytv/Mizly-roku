@@ -35,14 +35,14 @@ sub onFound(e as object)
   a = e.getData()
   m.left--
   if a.items <> invalid then m.by[a.ask.server.id] = a.items
-  if m.left > 0 then return
+  if a.error <> invalid then m.error = a.error
   all = []
   for each s in m.global.servers
     if m.by[s.id] <> invalid then all.append(m.by[s.id])
   end for
   m.cards = cards.oneEach(all, orderOf())
   fillGrid(m.grid, m.cards)
-  m.note.text = pick(m.cards.count() > 0, "", text(a.error, tr("Nothing in here.")))
+  m.note.text = pick(m.cards.count() > 0, "", pick(m.left > 0, tr("Loading…"), text(m.error, tr("Nothing in here."))))
 end sub
 
 sub onPicked()
