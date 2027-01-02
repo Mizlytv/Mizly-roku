@@ -68,6 +68,7 @@ export function jellyfin(name: string, id: string, port: number, has: number[], 
       if (q.get("Genres") === "Drama") return page([film(6), film(9)])
       return page(q.get("ParentId") === "t" ? q.get("IncludeItemTypes") === "Episode" ? episodes.slice(0, 4) : [show] : q.get("SortBy") === "SortName" ? list().sort((a, b) => a.Name.localeCompare(b.Name)) : list())
     }
+    if (p === "/UserPlayedItems/show") show.UserData.Played = true
     return p.startsWith("/Sessions/Playing") || p === "/Videos/ActiveEncodings" || p.startsWith("/UserPlayedItems/") || p.startsWith("/UserFavoriteItems/") && saved.add(name) ? {} : 404
   })
 }

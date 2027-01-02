@@ -34,6 +34,7 @@ sub open()
 end sub
 
 sub awake()
+  freshen(m.grid, m.cards)
   if m.grid.content <> invalid and m.grid.content.getChildCount() > 0 and m.came = true then m.grid.setFocus(true) else pick(m.tabs.visible, m.tabs, m.tools).setFocus(true)
 end sub
 
@@ -169,8 +170,13 @@ sub onItems(e as object)
   a = e.getData()
   if a.ask.library <> m.library.id or a.ask.server.id <> m.library.server or a.ask.start <> m.cards.count() or formatJson(a.ask.look) <> formatJson(m.look) then return ' another one was opened meanwhile, or this one twice
   m.busy = false
-  m.note.text = text(a.error)
-  if a.items = invalid then return
+  if a.items = invalid
+    if m.cards.count() > 0 then return ' more of them, and the ones that are here stay
+    fillGrid(m.grid, [])
+    m.note.text = text(a.error)
+    return
+  end if
+  m.note.text = ""
   m.all = a.items.count() < PAGE
   first = m.cards.count() = 0
   m.cards.append(a.items)

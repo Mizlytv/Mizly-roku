@@ -12,7 +12,7 @@ sub init()
     PrimaryTextColor: "0xFFFFFFFF", SecondaryTextColor: "0xFFFFFFB3", FocusColor: "0xFFFFFFFF", FocusItemColor: "0x101012FF", KeyboardColor: "0xFFFFFF1F", InputFieldColor: "0xFFFFFF1F"
   }
   m.top.palette = colors
-  m.global.addFields({servers: savedServers(), look: prefs(), art: ""})
+  m.global.addFields({servers: savedServers(), look: prefs(), art: "", changed: {}})
   m.pages = m.top.findNode("pages")
   m.fade = m.top.findNode("fade")
   m.bar = m.top.findNode("bar")

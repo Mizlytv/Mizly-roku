@@ -27,6 +27,7 @@ sub open()
 end sub
 
 sub awake()
+  freshen(m.grid, m.cards)
   m.grid.setFocus(true)
 end sub
 

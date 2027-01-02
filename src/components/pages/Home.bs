@@ -35,13 +35,16 @@ sub awake()
     m.shelves.setFocus(true)
     return
   end if
+  m.shelves.setFocus(true)
+  if m.asked <> invalid and m.asked.totalSeconds() < 60 and not m.away then return ' only back from the menu
+  m.asked = createObject("roTimespan")
+  m.away = false
   m.errors = []
   m.left = m.global.servers.count()
   m.work = []
   for each s in m.global.servers
     m.work.push(work({do: "rows", server: s}, "onRows"))
   end for
-  m.shelves.setFocus(true)
 end sub
 
 ' For You: the best they haven't seen from each library, and what's like the films they're in the middle of.
@@ -176,5 +179,6 @@ sub onCalm()
 end sub
 
 sub onPicked()
+  m.away = true
   m.top.go = {page: "Title", args: {card: m.shelves.picked.card}}
 end sub

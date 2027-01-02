@@ -44,10 +44,16 @@ sub onItem(e as object)
       if about = invalid then about = {}
       about.words = a.error
       m.hero.about = about
+    else if m.item.server <> m.copies[m.copy].server ' the server they chose doesn't have it for them, so it stays where it was
+      for n = 0 to m.copies.count() - 1
+        if m.copies[n].server = m.item.server then m.copy = n
+      end for
+      tell(tr("That didn't work"), a.error)
     end if
     return
   end if
   m.item = a.item
+  m.global.changed = {server: m.card.server, id: m.card.id, seen: m.item.seen, percent: m.item.percent}
   paint(m.item)
   actions()
   if m.item.kind = "show" then seasons() else fill()

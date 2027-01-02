@@ -5,6 +5,10 @@ import "pkg:/source/scene.bs"
 sub init()
   m.video = m.top.findNode("video")
   m.video.notificationInterval = 1 ' so a button comes on time
+  m.wait = m.top.findNode("wait")
+  m.wait.text = tr("Loading…")
+  m.long = m.top.findNode("long") ' only when it takes a while
+  m.long.observeField("fire", "onLong")
   m.jump = m.top.findNode("jump")
   m.jump.observeField("picked", "onJump")
   m.video.observeField("state", "onState")
@@ -35,11 +39,18 @@ sub begin(id as string, audio as string, sub_ as string, start as double)
   m.play = invalid
   m.started = false
   m.at = 0
+  m.long.control = "start"
   m.work = work({do: "play", server: serverOf(m.top.args.server), id: id, audio: audio, sub_: sub_, sound: m.sound, words: m.words, convert: m.convert}, "onPlay")
+end sub
+
+sub onLong()
+  m.wait.visible = m.play = invalid
 end sub
 
 sub onPlay(e as object)
   a = e.getData()
+  m.long.control = "stop"
+  m.wait.visible = false
   if a.error <> invalid
     stopped(a.error)
     return

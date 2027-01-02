@@ -81,7 +81,8 @@ await press("up", "right", "ok"); await until("watched on the server", () => hea
 await sleep(1500); await press("right", "ok"); await until("a favorite on the server", () => heard.some(h => h.path === "/UserFavoriteItems/show" && h.method === "POST")); step("favorites")
 
 // Settings, from Home: skip intros by themselves, a lower quality, and English subtitles.
-await press("back", "back"); await sleep(3000); await press("up", "up", ...Array(5).fill("right"), "ok"); await sleep(1500); shot("17-settings")
+await press("back"); await sleep(2000); shot("9-seen"); await press("left", ...Array(6).fill("down"), "left", "left", "ok"); await sleep(1500); shot("9-cleared")
+await press("back"); await sleep(3000); await press("up", "up", ...Array(5).fill("right"), "ok"); await sleep(1500); shot("17-settings")
 await press("ok", ...Array(4).fill("down"), "ok"); await sleep(1000); await press("down", "down", "down", "ok"); await sleep(1000); shot("17-chosen")
 await press(...Array(5).fill("up"), "right", "down", "down", "ok"); await sleep(1000); shot("17-languages"); await press("down", "ok"); await sleep(1000); shot("17-subtitles")
 await press("up", "up", "right", "down", "ok"); await sleep(700); await press("down", "ok"); await sleep(700); shot("17-appearance")
