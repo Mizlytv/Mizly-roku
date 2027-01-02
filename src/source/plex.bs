@@ -22,7 +22,7 @@ namespace plex
   end function
 
   function picture(s as object, path as string, width as integer, height as integer) as string
-    return s.url + "/photo/:/transcode?" + net.query({width: width, height: height, "minSize": 1, upscale: 1, url: path, "X-Plex-Token": s.token})
+    return s.url + "/photo/:/transcode?" + net.query({width: dots(width), height: dots(height), "minSize": 1, upscale: 1, url: path, "X-Plex-Token": s.token})
   end function
 
   ' Reads "tmdb://603", and the older "com.plexapp.agents.themoviedb://603?lang=en".
@@ -46,7 +46,7 @@ namespace plex
       c.sub = text(it.title)
       c.code = cards.episodeCode(it.parentIndex, it.index)
       from = text(it.grandparentRatingKey, c.id)
-      c.still = plex.picture(s, "/library/metadata/" + c.id + "/thumb", 600, 338)
+      c.still = plex.picture(s, "/library/metadata/" + c.id + "/thumb", WIDE_DOTS, WIDE_DOTS * 9 / 16)
     else if it.type = "season"
       c.kind = "show"
       c.id = text(it.parentRatingKey)
@@ -57,8 +57,8 @@ namespace plex
       c.seen = number(it.leafCount) > 0 and number(it.viewedLeafCount) >= number(it.leafCount)
     end if
     if it.type = "movie" or it.type = "episode" then c.sharp = sizeWord(it.Media?[0]?.width)
-    c.poster = plex.picture(s, "/library/metadata/" + from + "/thumb", 330, 495)
-    c.wide = plex.picture(s, "/library/metadata/" + from + "/art", 600, 338)
+    c.poster = plex.picture(s, "/library/metadata/" + from + "/thumb", POSTER_DOTS, POSTER_DOTS * 1.5)
+    c.wide = plex.picture(s, "/library/metadata/" + from + "/art", WIDE_DOTS, WIDE_DOTS * 9 / 16)
     c.art = plex.picture(s, "/library/metadata/" + from + "/art", 1920, 1080)
     c.rated = text(it.contentRating)
     c.genre = text(it.Genre?[0]?.tag)
@@ -172,7 +172,7 @@ namespace plex
     if found = invalid then return out
     for each x in found
       name = cards.extraName(text(x.subtype))
-      if name <> "" then out.push(cards.other(s, "extra", text(x.ratingKey), text(x.title, name), name, plex.picture(s, text(x.thumb), 600, 338)))
+      if name <> "" then out.push(cards.other(s, "extra", text(x.ratingKey), text(x.title, name), name, plex.picture(s, text(x.thumb), WIDE_DOTS, WIDE_DOTS * 9 / 16)))
     end for
     return out
   end function
@@ -222,7 +222,7 @@ namespace plex
     for each a in net.all(wants)
       if a.data?.MediaContainer?.Metadata <> invalid
         for each i in a.data.MediaContainer.Metadata
-          out.push(cards.other(s, "collection", text(i.ratingKey), text(i.title), titles(number(i.childCount)), plex.picture(s, text(i.thumb, text(i.composite)), 330, 495)))
+          out.push(cards.other(s, "collection", text(i.ratingKey), text(i.title), titles(number(i.childCount)), plex.picture(s, text(i.thumb, text(i.composite)), POSTER_DOTS, POSTER_DOTS * 1.5)))
         end for
       end if
     end for

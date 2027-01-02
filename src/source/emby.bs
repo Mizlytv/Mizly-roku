@@ -37,7 +37,7 @@ namespace emby
   end function
 
   function picture(s as object, id as string, kind as string, width as integer) as string
-    return emby.pass(s, "/Items/" + id + "/Images/" + kind + "?maxWidth=" + width.toStr() + "&quality=85")
+    return emby.pass(s, "/Items/" + id + "/Images/" + kind + "?maxWidth=" + dots(width).toStr() + "&quality=85")
   end function
 
   function card(s as object, i as object) as object
@@ -54,9 +54,9 @@ namespace emby
     end if
     if c.kind <> "show" then c.percent = cards.share(i.UserData?.PlayedPercentage, 100) ' a show's counts its episodes
     if c.kind <> "show" then c.sharp = sizeWord(i.Width)
-    c.poster = emby.picture(s, from, "Primary", 330)
-    c.wide = emby.picture(s, from, "Backdrop", 600)
-    if c.kind = "episode" then c.still = emby.picture(s, i.Id, "Primary", 600)
+    c.poster = emby.picture(s, from, "Primary", POSTER_DOTS)
+    c.wide = emby.picture(s, from, "Backdrop", WIDE_DOTS)
+    if c.kind = "episode" then c.still = emby.picture(s, i.Id, "Primary", WIDE_DOTS)
     c.art = emby.picture(s, from, "Backdrop", 1920)
     c.rated = text(i.OfficialRating)
     c.genre = text(i.Genres?[0])
@@ -140,7 +140,7 @@ namespace emby
       if type(answers[n].data) = "roArray"
         for each x in answers[n].data
           name = pick(n = 0, tr("Trailer"), cards.extraName(text(x.ExtraType)))
-          if name <> "" then out.push(cards.other(s, "extra", text(x.Id), text(x.Name, name), name, emby.picture(s, text(x.Id), "Primary", 600)))
+          if name <> "" then out.push(cards.other(s, "extra", text(x.Id), text(x.Name, name), name, emby.picture(s, text(x.Id), "Primary", WIDE_DOTS)))
         end for
       end if
     end for
@@ -156,7 +156,7 @@ namespace emby
     a = net.one(emby.ask(s, "/Items", {"Recursive": "true", "IncludeItemTypes": "BoxSet", "SortBy": "SortName", "Fields": "ChildCount", "Limit": 300}))
     if a?.Items = invalid then return out
     for each i in a.Items
-      out.push(cards.other(s, "collection", text(i.Id), text(i.Name), titles(number(i.ChildCount)), emby.picture(s, text(i.Id), "Primary", 330)))
+      out.push(cards.other(s, "collection", text(i.Id), text(i.Name), titles(number(i.ChildCount)), emby.picture(s, text(i.Id), "Primary", POSTER_DOTS)))
     end for
     return out
   end function
@@ -179,7 +179,7 @@ namespace emby
     out.people = []
     if i.People <> invalid
       for each p in i.People
-        if out.people.count() < 20 then out.people.push(cards.other(s, "person", text(p.Id), text(p.Name), text(p.Role, text(p.Type)), pick(text(p.PrimaryImageTag) = "", "", emby.picture(s, text(p.Id), "Primary", 330))))
+        if out.people.count() < 20 then out.people.push(cards.other(s, "person", text(p.Id), text(p.Name), text(p.Role, text(p.Type)), pick(text(p.PrimaryImageTag) = "", "", emby.picture(s, text(p.Id), "Primary", POSTER_DOTS))))
       end for
     end if
     if out.kind = "episode" then out.show = text(i.SeriesId)

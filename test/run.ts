@@ -53,6 +53,7 @@ await type("pw"); await press("down", "down", "down", "down", "ok")
 await until("Attic's rows", () => count("/UserItems/Resume", "Attic")); await sleep(4000); shot("6-home")
 step("Jellyfin with a password")
 await until("a picture that didn't come is asked for again", () => heard.some(h => h.path.startsWith("/photo/") && h.query.get("url")!.includes("/705/") && h.query.get("again"))); step("asks again for a picture")
+{ const sizes = [...new Set(heard.filter(h => h.path.startsWith("/photo/") && h.query.get("url")!.endsWith("thumb")).map(h => h.query.get("width")))]; assert.deepEqual(sizes, [process.env.MODE === "720p" ? "168" : "252"], "posters no larger than they're shown") }
 
 await press("down"); await sleep(2500); shot("7-home-down")
 await press("up", "up", "right", "ok"); await sleep(4000); shot("8-libraries")
