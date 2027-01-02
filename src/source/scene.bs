@@ -17,6 +17,18 @@ function serverOf(id as string) as dynamic
   return invalid
 end function
 
+' Whether this is an episode whose story they don't want to know yet.
+function unseen(c as object) as boolean
+  return m.global.look.spoilers and c.kind = "episode" and not c.seen and (c.percent = invalid or c.percent = 0)
+end function
+
+' What a server has, for the pages that need it next.
+sub keepLibraries(id as string, list as object)
+  all = m.global.libraries
+  all[id] = list
+  m.global.libraries = all
+end sub
+
 ' As many posters next to each other as fit, in the size they chose.
 sub sizeGrid(grid as object)
   k = m.global.look.size
@@ -33,6 +45,18 @@ sub fillGrid(grid as object, list as object)
   if fresh then root = createObject("roSGNode", "ContentNode")
   putCards(root, list, false)
   if fresh then grid.content = root
+end sub
+
+' The title they opened from a grid shows what they did with it: watched it, or a part of it.
+sub freshen(grid as object, list as dynamic)
+  now = m.global.changed
+  n = grid.itemSelected
+  if list = invalid or n < 0 or n >= list.count() then return
+  c = list[n]
+  if c.server <> now.server or c.id <> now.id then return
+  c.seen = now.seen
+  c.percent = now.percent
+  grid.content.getChild(n).card = c
 end sub
 
 sub putCards(row as object, list as object, episodes as boolean)

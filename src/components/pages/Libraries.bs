@@ -29,20 +29,35 @@ sub open()
   m.work = []
   m.by = {}
   for each s in m.global.servers
-    m.work.push(work({do: "libraries", server: s}, "onLibraries"))
+    if m.global.libraries[s.id] <> invalid
+      m.by[s.id] = m.global.libraries[s.id]
+      m.left--
+    else
+      m.work.push(work({do: "libraries", server: s}, "onLibraries"))
+    end if
   end for
+  choices()
 end sub
 
 sub awake()
+  freshen(m.grid, m.cards)
   if m.grid.content <> invalid and m.grid.content.getChildCount() > 0 and m.came = true then m.grid.setFocus(true) else pick(m.tabs.visible, m.tabs, m.tools).setFocus(true)
 end sub
 
 sub onLibraries(e as object)
   a = e.getData()
   m.left--
-  if a.libraries <> invalid then m.by[a.ask.server.id] = a.libraries
-  if m.left > 0 then return
+  if a.libraries <> invalid
+    m.by[a.ask.server.id] = a.libraries
+    keepLibraries(a.ask.server.id, a.libraries)
+  end if
+  choices()
+end sub
+
+' As soon as one server answered. Another that takes long or is off adds its own later, or nothing.
+sub choices()
   names = []
+  m.found = []
   for each s in m.global.servers
     if m.by[s.id] <> invalid
       for each l in m.by[s.id]
@@ -60,7 +75,13 @@ sub onLibraries(e as object)
   m.grid.translation = [96, 346 - high]
   m.note.translation = [96, 370 - high]
   if not m.tabs.visible and m.tabs.isInFocusChain() then m.tools.setFocus(true)
-  m.note.text = pick(names.count() = 0, tr("No libraries with movies or shows."), "")
+  if m.library <> invalid
+    for n = 0 to m.found.count() - 1
+      if m.found[n].id = m.library.id and m.found[n].server = m.library.server then m.tabs.chosen = n
+    end for
+    return
+  end if
+  m.note.text = pick(names.count() > 0, "", pick(m.left > 0, tr("Loading…"), tr("No libraries with movies or shows.")))
   if names.count() > 0 then openLibrary(0)
 end sub
 
@@ -169,8 +190,13 @@ sub onItems(e as object)
   a = e.getData()
   if a.ask.library <> m.library.id or a.ask.server.id <> m.library.server or a.ask.start <> m.cards.count() or formatJson(a.ask.look) <> formatJson(m.look) then return ' another one was opened meanwhile, or this one twice
   m.busy = false
-  m.note.text = text(a.error)
-  if a.items = invalid then return
+  if a.items = invalid
+    if m.cards.count() > 0 then return ' more of them, and the ones that are here stay
+    fillGrid(m.grid, [])
+    m.note.text = text(a.error)
+    return
+  end if
+  m.note.text = ""
   m.all = a.items.count() < PAGE
   first = m.cards.count() = 0
   m.cards.append(a.items)

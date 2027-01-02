@@ -35,13 +35,16 @@ sub awake()
     m.shelves.setFocus(true)
     return
   end if
+  m.shelves.setFocus(true)
+  if m.asked <> invalid and m.asked.totalSeconds() < 60 and not m.away then return ' only back from the menu
+  m.asked = createObject("roTimespan")
+  m.away = false
   m.errors = []
   m.left = m.global.servers.count()
   m.work = []
   for each s in m.global.servers
     m.work.push(work({do: "rows", server: s}, "onRows"))
   end for
-  m.shelves.setFocus(true)
 end sub
 
 ' For You: the best they haven't seen from each library, and what's like the films they're in the middle of.
@@ -90,14 +93,14 @@ sub onShelves(e as object)
       if not hides(l.server, l.id) then more({do: "items", server: a.ask.server, library: l.id, kind: l.kind, start: 0, size: 24, look: {sort: "rating", genre: "", unseen: true}}, with_("Top rated in ^1", l.title))
     end for
   end if
-  if m.left = 0 then paint()
+  paint()
 end sub
 
 sub onList(e as object)
   a = e.getData()
   m.left--
   if a.items <> invalid then m.lists[a.ask.place] = {title: a.ask.title, wide: false, items: a.items}
-  if m.left = 0 then paint()
+  paint()
 end sub
 
 sub onRows(e as object)
@@ -107,8 +110,17 @@ sub onRows(e as object)
   if a.error <> invalid
     m.errors.push(s.name + ": " + a.error)
   else
+    was = invalid
+    if m.rows[s.id] <> invalid
+      for each r in m.rows[s.id]
+        if r.title = tr("Watchlist") then was = r
+      end for
+    end if
     m.rows[s.id] = a.rows
+    if a.libraries <> invalid then keepLibraries(s.id, a.libraries)
+    if was <> invalid then putLater(s.id, was.items)
     keep(s.id, a.url)
+    if s.type = "plex" then m.work.push(work({do: "later", server: serverOf(s.id)}, "onLater"))
   end if
   paint()
   if m.left = 0
@@ -118,6 +130,25 @@ sub onRows(e as object)
 end sub
 
 sub onKept()
+end sub
+
+' Plex keeps a watchlist with the account, so it comes after what the server itself has.
+sub onLater(e as object)
+  a = e.getData()
+  if a.items = invalid then return
+  putLater(a.ask.server.id, a.items)
+  paint()
+  if m.left = 0 and m.errors.count() = 0 then m.saving = work({do: "keep", rows: m.rows}, "onKept")
+end sub
+
+' Under Continue Watching.
+sub putLater(server as string, items as object)
+  out = []
+  for each r in m.rows[server]
+    if r.title <> tr("Watchlist") then out.push(r)
+    if out.count() = 1 and items.count() > 0 and r.title <> tr("Watchlist") then out.push({title: tr("Watchlist"), wide: false, items: items})
+  end for
+  m.rows[server] = out
 end sub
 
 sub paint()
@@ -166,15 +197,24 @@ sub onFocused()
   c = m.shelves.focused
   facts = [c.sub, text(c.genre), pick(number(c.runs) > 0, duration(c.runs), "")]
   if c.code <> "" then facts.unshift(c.code)
-  m.hero.about = {title: c.title, logo: c.logo, rated: c.rated, line: listed(facts), words: c.overview}
+  m.hero.about = {title: c.title, logo: c.logo, rated: c.rated, line: listed(facts), words: pick(unseen(c), "", c.overview)}
   if m.art.uri = "" then onCalm() else m.calm.control = "start"
 end sub
 
 ' Only where they stop: not every picture on the way there.
 sub onCalm()
-  m.art.uri = m.shelves.focused.art
+  c = m.shelves.focused
+  m.art.uri = c.art
+  if m.ahead?.ask?.id = c.id or serverOf(c.server) = invalid then return
+  m.ahead = work({do: "item", server: serverOf(c.server), id: c.id}, "onKept") ' they may open it next
+  m.since = createObject("roTimespan")
 end sub
 
 sub onPicked()
-  m.top.go = {page: "Title", args: {card: m.shelves.picked.card}}
+  m.away = true
+  c = m.shelves.picked.card
+  ahead = invalid
+  if m.ahead?.ask?.id = c.id and m.since.totalSeconds() < 60 and m.ahead.ask.server.id = c.server then ahead = m.ahead.answer?.item
+  m.ahead = invalid
+  m.top.go = {page: "Title", args: {card: c, item: ahead}}
 end sub

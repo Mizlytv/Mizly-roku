@@ -195,9 +195,9 @@ function draw(link as string) as boolean
       if x > from
         r = m.squares.createChild("Rectangle")
         r.color = "0x101012FF"
-        r.width = (x - from) * 8
-        r.height = 8
-        r.translation = [from * 8, y * 8]
+        r.width = (x - from) * 9 ' always a multiple of 3: at 720p everything is two thirds as large, and half a dot leaves lines in it that no phone can read
+        r.height = 9
+        r.translation = [from * 9, y * 9]
       end if
       x++
     end while
@@ -236,7 +236,7 @@ sub onAdded(e as object)
     for n = list.count() - 1 to 0 step -1
       if list[n].id = s.id then list.delete(n) ' signed in again
     end for
-    list.push({type: s.type, id: s.id, name: s.name, url: s.url, ways: s.ways, token: s.token, user: s.user})
+    list.push({type: s.type, id: s.id, name: s.name, url: s.url, ways: s.ways, token: s.token, account: text(s.account), user: s.user})
   end for
   m.global.servers = list
   saveServers(list)

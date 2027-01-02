@@ -21,6 +21,7 @@ sub open()
 end sub
 
 sub awake()
+  freshen(m.grid, m.cards)
   if m.came = true and m.cards.count() > 0 then m.grid.setFocus(true) else m.keys.setFocus(true)
 end sub
 
@@ -34,7 +35,13 @@ sub look()
   m.by = {}
   m.work = []
   m.left = m.global.servers.count()
-  if len(m.words) < 2 then return
+  m.error = ""
+  if len(m.words) < 2
+    m.cards = []
+    fillGrid(m.grid, m.cards)
+    m.note.text = tr("Movies and shows on all your servers")
+    return
+  end if
   for each s in m.global.servers
     m.work.push(work({do: "search", server: s, words: m.words}, "onFound"))
   end for
@@ -44,6 +51,7 @@ sub onFound(e as object)
   a = e.getData()
   if a.ask.words <> m.words then return
   m.left--
+  m.error = text(a.error, m.error)
   if a.items <> invalid then m.by[a.ask.server.id] = a.items
   all = []
   for each s in m.global.servers
@@ -51,7 +59,7 @@ sub onFound(e as object)
   end for
   m.cards = cards.oneEach(all, orderOf())
   fillGrid(m.grid, m.cards)
-  m.note.text = pick(m.cards.count() = 0, pick(m.left > 0, tr("Searching…"), with_("Nothing found for “^1”", m.words)), "")
+  m.note.text = pick(m.cards.count() = 0, pick(m.left > 0, tr("Searching…"), text(m.error, with_("Nothing found for “^1”", m.words))), "")
 end sub
 
 sub onPicked()

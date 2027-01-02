@@ -3,9 +3,42 @@ import "pkg:/source/scene.bs"
 import "pkg:/source/util.bs"
 
 sub init()
-  for each id in ["empty", "name", "picture", "track", "done", "corners", "seen", "ring", "title", "sub", "tag", "sharp"]
+  for each id in ["empty", "name", "picture", "track", "done", "corners", "seen", "ring", "title", "sub", "tag", "sharp", "again"]
     m[id] = m.top.findNode(id)
   end for
+  m.uri = ""
+  m.picture.observeField("loadStatus", "onPicture")
+  m.again.observeField("fire", "onAgain")
+end sub
+
+sub picture(uri as string)
+  if m.uri = uri then return
+  m.uri = uri
+  m.tries = 0
+  m.again.control = "stop"
+  m.picture.uri = uri
+end sub
+
+' A Roku asks for a picture once. Many at the same time are too much for some servers, so one that didn't come is asked for again.
+sub onPicture()
+  m.again.control = "stop"
+  if m.uri = "" or m.picture.loadStatus = "ready" or m.tries > 3 then return
+  if m.picture.loadStatus = "failed"
+    m.again.duration = 1.5 * (m.tries + 1)
+  else if m.picture.loadStatus = "loading"
+    m.again.duration = 20
+  else
+    return
+  end if
+  m.again.control = "start"
+end sub
+
+sub onAgain()
+  m.tries++
+  poster = text(m.top.itemContent?.card?.poster)
+  uri = m.uri
+  if m.tries > 1 and poster <> "" then uri = poster ' some titles have no wide one
+  m.picture.uri = uri + pick(uri.inStr("?") >= 0, "&", "?") + "again=" + m.tries.toStr()
 end sub
 
 sub onSize()
@@ -46,7 +79,7 @@ sub onContent()
   c = m.top.itemContent?.card
   if c = invalid or m.top.width < 1 then return
   wide = m.top.width > m.top.height
-  m.picture.uri = pick(wide, text(c.still, c.wide), c.poster)
+  picture(text(pick(wide, pick(unseen(c), c.wide, text(c.still, c.wide)), c.poster)))
   if m.top.itemContent.episodes = true
     say(m.title, c.sub)
     say(m.sub, c.code)

@@ -45,6 +45,8 @@ function deviceId() as string
 end function
 
 const LAST_HOME = "cachefs:/home.json" ' only this app can read it, and the Roku throws it away when it needs the room
+const POSTER_DOTS = 252 ' as wide as the largest poster
+const WIDE_DOTS = 456
 
 function savedServers() as object
   section = createObject("roRegistrySection", "mizly")
@@ -63,7 +65,7 @@ end sub
 
 ' What this person chose in Settings. All names in lower case, or the Roku doesn't find them back.
 function prefs() as object
-  out = {intro: false, credits: false, follow: true, mbps: 0, back: 0, audio: "", subs: "", names: true, sharp: true, size: 1.0, hidden: []}
+  out = {intro: false, credits: false, follow: true, mbps: 0, back: 0, audio: "", subs: "", names: true, sharp: true, size: 1.0, hidden: [], spoilers: false, still: true}
   section = createObject("roRegistrySection", "mizly")
   saved = invalid
   if section.exists("prefs") then saved = parseJson(section.read("prefs"))
@@ -212,6 +214,66 @@ function seasonsOf(items as object, raw as dynamic, field as string) as object
   end for
   if out.count() > 1 and out[0].title = tr("Specials") then out.push(out.shift())
   return out
+end function
+
+' How many dots something this wide really has on this TV. Cheaper ones draw at 720p, and every dot more only makes a picture slower to come.
+function dots(size as integer) as integer
+  if m.dots = invalid
+    m.dots = 1.0
+    if createObject("roDeviceInfo").getDisplaySize().h < 1080 then m.dots = 2 / 3
+  end if
+  return cint(size * m.dots)
+end function
+
+' The episodes after this one, by their ids.
+function following(all as object, id as string) as object
+  out = invalid
+  for each s in all
+    for each e in s.items
+      if out <> invalid then out.push(e.id)
+      if e.id = id then out = []
+    end for
+  end for
+  if out = invalid then return []
+  return out
+end function
+
+' When something this long would end, if it started now.
+function endsAt(seconds as double) as string
+  at = createObject("roDateTime")
+  at.fromSeconds(at.asSeconds() + int(seconds))
+  at.toLocalTime()
+  hour = at.getHours()
+  after = ""
+  if left(createObject("roDeviceInfo").getClockFormat(), 2) = "12"
+    after = pick(hour < 12, " AM", " PM")
+    hour = (hour + 11) mod 12 + 1
+  end if
+  return with_("Ends ^1", hour.toStr() + ":" + right("0" + at.getMinutes().toStr(), 2) + after)
+end function
+
+' Which of a title's files to take: the one they chose, or else the smallest that's as sharp as this TV. 4K on another one only takes longer.
+function fileFor(files as object, chosen as string) as integer
+  want = 1800
+  if val(createObject("roDeviceInfo").getVideoMode()) >= 2160 then want = 3600
+  out = 0
+  for n = 0 to files.count() - 1
+    if files[n].id = chosen then return n
+    here = files[n].width
+    best = files[out].width
+    if (best < want and here > best) or (here >= want and here < best) then out = n
+  end for
+  return out
+end function
+
+' "Extended  1080p  8 Mbps"
+function fileName(name as string, width as dynamic, kbps as double) as string
+  size = sizeWord(width)
+  out = []
+  for each p in [name, pick(size <> "" and name.inStr(size) >= 0, "", size), pick(kbps > 0, cint(pick(kbps < 1000, 1000, kbps) / 1000).toStr() + " Mbps", "")]
+    if p <> "" then out.push(p)
+  end for
+  return out.join("  ")
 end function
 
 ' What isn't empty, next to each other.

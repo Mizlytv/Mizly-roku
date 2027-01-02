@@ -17,7 +17,7 @@ export async function start(root: string, registry: Record<string, string> = {})
     else if (event === "message" && typeof data === "string") { said.push(data); if (/^(error|warning|print)/.test(data) && process.env.LOUD) console.log(data.trimEnd()) }
     else if (event === "error" || event === "stderr") { said.push("error," + data); console.log(String(data)) }
   })
-  const device = {...brs.DefaultDeviceInfo ?? brs.BrsDevice?.deviceInfo, displayMode: "1080p", locale: process.env.LOCALE ?? "en_US",   // LOCALE=fr_FR shows it in French
+  const device = {...brs.DefaultDeviceInfo ?? brs.BrsDevice?.deviceInfo, displayMode: process.env.MODE ?? "1080p", locale: process.env.LOCALE ?? "en_US",   // LOCALE=fr_FR shows it in French
     registry: new Map(Object.entries(registry))}
   const it = await brs.createPayloadFromFiles([], device, undefined, root)
   it.extensions = [brs.SupportedExtension.SceneGraph]
@@ -29,7 +29,7 @@ export const stop = () => brs.terminateApp()
 /** A copy of the app that asks a pretend plex.tv. A real Roku makes names without quotes lowercase, and this simulator doesn't, so that's done here. */
 export function copy(from: string, to: string, plexTv: string) {
   cpSync(from, to, {recursive: true})
-  for (const f of readdirSync(to, {recursive: true}) as string[]) if (f.endsWith(".brs")) writeFileSync(`${to}/${f}`, readFileSync(`${to}/${f}`, "utf8").replace(/https:\/\/(clients\.)?plex\.tv/g, plexTv).replace(/^\s+\w+: /gm, name => name.toLowerCase()))
+  for (const f of readdirSync(to, {recursive: true}) as string[]) if (f.endsWith(".brs")) writeFileSync(`${to}/${f}`, readFileSync(`${to}/${f}`, "utf8").replace(/https:\/\/((clients|discover\.provider)\.)?plex\.tv/g, plexTv).replace(/^\s+\w+: /gm, name => name.toLowerCase()))
   return to
 }
 /** Waits until it's true, or says what didn't happen. */

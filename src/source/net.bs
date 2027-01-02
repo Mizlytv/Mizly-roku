@@ -2,8 +2,8 @@
 namespace net
 
   ' Asks everything at once. Each answer is {code, data} in the place of its question; code is 0 or less when nothing answered.
-  ' With the id of a server, it's only looking for that one: a moment after it answers somewhere, or at once at its first address, it's enough.
-  function all(asked as object, wait_ = 20000 as integer, id = "" as string) as object
+  ' With the id of a server, it's only looking for that one: a moment after it answers somewhere, or at once at its first address, it's enough. "known" is where it answered the last time; after that one, a better address gets less time.
+  function all(asked as object, wait_ = 20000 as integer, id = "" as string, known = -1 as integer) as object
     port = createObject("roMessagePort")
     going = {}
     answers = []
@@ -43,7 +43,8 @@ namespace net
           going.delete(key)
           if id <> "" and net.idOf(answers[n].data) = id
             if n = 0 then exit while
-            if wait_ > clock.totalMilliseconds() + 700 then wait_ = clock.totalMilliseconds() + 700
+            more = pick(n = known, 120, 700)
+            if wait_ > clock.totalMilliseconds() + more then wait_ = clock.totalMilliseconds() + more
           end if
         end if
       end if

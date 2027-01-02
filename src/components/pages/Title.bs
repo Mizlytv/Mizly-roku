@@ -10,8 +10,10 @@ sub init()
   m.shelves.observeField("picked", "onEpisode")
   m.audio = ""
   m.sub_ = ""
+  m.file = ""
   m.like = invalid
   m.extras = invalid
+  m.show = invalid ' the one an episode is from
 end sub
 
 sub open()
@@ -30,7 +32,12 @@ end sub
 
 sub load()
   c = m.copies[m.copy]
-  m.work = work({do: "item", server: serverOf(c.server), id: c.id}, "onItem")
+  ahead = m.top.args.item
+  if m.fresh and ahead <> invalid and m.file = ""
+    have(ahead)
+    return
+  end if
+  m.work = work({do: "item", server: serverOf(c.server), id: c.id, file: m.file}, "onItem")
 end sub
 
 sub onItem(e as object)
@@ -44,19 +51,68 @@ sub onItem(e as object)
       if about = invalid then about = {}
       about.words = a.error
       m.hero.about = about
+    else if m.item.server <> m.copies[m.copy].server ' the server they chose doesn't have it for them, so it stays where it was
+      for n = 0 to m.copies.count() - 1
+        if m.copies[n].server = m.item.server then m.copy = n
+      end for
+      tell(tr("That didn't work"), a.error)
     end if
     return
   end if
-  m.item = a.item
+  have(a.item)
+end sub
+
+sub have(item as object)
+  m.item = item
+  m.global.changed = {server: m.card.server, id: m.card.id, seen: m.item.seen, percent: m.item.percent}
+  fromShow()
   paint(m.item)
   actions()
   if m.item.kind = "show" then seasons() else fill()
-  if m.fresh and m.item.kind <> "episode" then m.liking = work({do: "like", server: serverOf(m.item.server), id: m.item.id}, "onLike")
+  one = pick(m.item.kind = "episode", text(m.item.show), m.item.id)
+  if m.item.kind = "episode" and one <> "" then m.family = work({do: "item", server: serverOf(m.item.server), id: one}, "onShow")
+  if m.fresh and one <> "" then m.liking = work({do: "like", server: serverOf(m.item.server), id: one}, "onLike")
+  if m.item.saved = invalid and m.item.kind <> "episode" and serverOf(m.item.server).type = "plex" then m.listing = work({do: "isLater", server: serverOf(m.item.server), ids: m.item.ids}, "onListed")
   if m.fresh then m.looking = work({do: "extras", server: serverOf(m.item.server), id: m.item.id}, "onExtras")
   if m.fresh and m.top.args.play = true
     if m.item.kind <> "show" then play(m.item.resume) else if m.does[0] = "next" then playNext()
   end if
   m.fresh = false
+end sub
+
+sub onListed(e as object)
+  a = e.getData()
+  if a.saved = invalid then return
+  m.item.saved = a.saved
+  actions()
+end sub
+
+sub onShow(e as object)
+  a = e.getData()
+  if a.item = invalid or m.item.show <> a.item.id then return
+  first = m.show = invalid
+  m.show = a.item
+  fromShow()
+  paint(m.item)
+  fill()
+  if first and m.item.seasons.count() > 0
+    list = m.item.seasons[0].items
+    for n = 0 to list.count() - 1
+      if list[n].id = m.item.id then m.shelves.jumpToRowItem = [0, n]
+    end for
+  end if
+end sub
+
+' An episode's page has the rest of its season too. A server often knows little about one that's new, so what's missing comes from the show.
+sub fromShow()
+  if m.show = invalid or m.item.kind <> "episode" or m.item.show <> m.show.id then return
+  for each s in m.show.seasons
+    for each c in s.items
+      if c.id = m.item.id then m.item.seasons = [s]
+    end for
+  end for
+  if m.item.people.count() = 0 then m.item.people = m.show.people
+  if text(m.item.overview) = "" then m.item.overview = m.show.overview
 end sub
 
 function scored(all as dynamic) as string
@@ -71,13 +127,15 @@ end function
 
 sub paint(c as object)
   part = c.kind = "episode"
-  facts = [text(c.year, pick(part, "", c.sub)), pick(part, "", text(c.genre)), pick(number(c.length) > 0, duration(c.length), ""), text(c.file), text(c.serverName)]
-  m.hero.about = {over: pick(part, c.title + "  ·  " + c.code, ""), title: pick(part, c.sub, c.title), logo: pick(part, "", text(c.logo)), rated: c.rated, line: listed(facts), scores: scored(c.scores), words: c.overview}
+  facts = [text(c.year, pick(part, "", c.sub)), pick(part, "", text(c.genre)), pick(number(c.length) > 0, duration(c.length), ""), pick(c.kind <> "show" and number(c.length) > 0, endsAt(number(c.length) - number(c.resume)), ""), text(c.file), text(c.serverName)]
+  m.hero.about = {over: pick(part, c.title + "  ·  " + c.code, ""), title: pick(part, c.sub, c.title), logo: pick(part, "", text(c.logo)), rated: c.rated, line: listed(facts), scores: scored(c.scores), words: pick(unseen(c), tr("Hidden until you've watched it"), c.overview)}
   if m.art.uri <> c.art then m.art.uri = c.art
 end sub
 
 sub actions()
   i = m.item
+  on_ = ""
+  if m.does <> invalid and m.buttons.at < m.does.count() then on_ = m.does[m.buttons.at]
   m.does = []
   names = []
   if i.kind = "show"
@@ -99,8 +157,12 @@ sub actions()
   end if
   names.push(pick(i.seen, tr("Mark as unwatched"), tr("Mark as watched")))
   m.does.push("seen")
-  if i.saved <> invalid and i.kind <> "episode" ' Plex has none
-    names.push(pick(i.saved, tr("Remove from Favorites"), tr("Add to Favorites")))
+  if i.kind = "episode" and text(i.show) <> ""
+    names.push(tr("Go to show"))
+    m.does.push("show")
+  end if
+  if i.saved <> invalid and i.kind <> "episode"
+    if serverOf(i.server).type = "plex" then names.push(pick(i.saved, tr("Remove from Watchlist"), tr("Add to Watchlist"))) else names.push(pick(i.saved, tr("Remove from Favorites"), tr("Add to Favorites")))
     m.does.push("save")
   end if
   if i.audio.count() > 1
@@ -115,7 +177,14 @@ sub actions()
     names.push(tr("Server"))
     m.does.push("server")
   end if
+  if i.files <> invalid and i.files.count() > 1
+    names.push(tr("Version"))
+    m.does.push("version")
+  end if
   m.buttons.items = names
+  for n = 0 to m.does.count() - 1 ' they stay on the same one
+    if m.does[n] = on_ then m.buttons.at = n
+  end for
 end sub
 
 sub seasons()
@@ -178,6 +247,8 @@ sub onButton()
     play(0)
   else if what = "next"
     playNext()
+  else if what = "show"
+    m.top.go = {page: "Title", args: {card: {server: m.item.server, id: m.item.show, kind: "show"}}}
   else if what = "seen"
     m.marking = []
     for each c in m.copies ' on every server that has it
@@ -185,11 +256,17 @@ sub onButton()
     end for
   else if what = "save"
     c = m.copies[m.copy]
-    m.marking = work({do: "save", server: serverOf(c.server), id: c.id, saved: not m.item.saved}, "onMarked")
+    m.marking = work({do: "save", server: serverOf(c.server), id: c.id, ids: m.item.ids, saved: not m.item.saved}, "onMarked")
   else if what = "audio"
     choose(tr("Audio"), labels(m.item.audio, ""), placeOf(m.item.audio, pick(m.audio = "", trackIn(m.item.audio, prefs().audio), m.audio)) - 1)
   else if what = "subs"
     choose(tr("Subtitles"), labels(m.item.subs, tr("Off")), placeOf(m.item.subs, pick(m.sub_ = "", trackIn(m.item.subs, prefs().subs), m.sub_)))
+  else if what = "version"
+    names = []
+    for each f in m.item.files
+      names.push(f.name)
+    end for
+    choose(tr("Version"), names, placeOf(m.item.files, text(m.item.picked, m.item.files[0].id)) - 1)
   else if what = "server"
     names = []
     for each c in m.copies
@@ -229,8 +306,15 @@ sub onChosen(e as object)
     n = e.getData()
     if m.picker.title = tr("Audio") then m.audio = m.item.audio[n].id
     if m.picker.title = tr("Subtitles") then m.sub_ = pick(n = 0, "off", idAt(m.item.subs, n - 1))
+    if m.picker.title = tr("Version")
+      m.file = m.item.files[n].id
+      m.audio = ""
+      m.sub_ = ""
+      load()
+    end if
     if m.picker.title = tr("Server") and n <> m.copy
       m.copy = n
+      m.file = ""
       m.audio = ""
       m.sub_ = ""
       load()
@@ -248,8 +332,13 @@ end function
 
 sub play(start as double)
   c = m.copies[m.copy]
-  m.top.go = {page: "Player", args: {server: c.server, id: c.id, audio: m.audio, sub_: m.sub_, start: start, after: []}}
+  m.top.go = {page: "Player", args: {server: c.server, id: c.id, audio: m.audio, sub_: m.sub_, file: m.file, item: m.item, start: start, after: later(c.id)}}
 end sub
+
+function later(id as string) as object
+  if m.show <> invalid then return following(m.show.seasons, id)
+  return following(m.item.seasons, id)
+end function
 
 sub playNext()
   n = nextOne()
@@ -274,17 +363,8 @@ end sub
 
 ' The ones after it follow by themselves.
 sub playEpisode(row as integer, place as integer)
-  after = []
-  for r = row to m.item.seasons.count() - 1
-    list = m.item.seasons[r].items
-    from = 0
-    if r = row then from = place + 1
-    for p = from to list.count() - 1
-      after.push(list[p].id)
-    end for
-  end for
   c = m.item.seasons[row].items[place]
-  m.top.go = {page: "Player", args: {server: c.server, id: c.id, audio: "", sub_: "", start: -1, after: after}}
+  m.top.go = {page: "Player", args: {server: c.server, id: c.id, audio: "", sub_: "", start: -1, after: later(c.id)}}
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean

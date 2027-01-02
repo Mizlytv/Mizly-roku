@@ -8,6 +8,7 @@
     <message><source>Which one do you want to add?</source><translation>Qual você quer adicionar?</translation></message>
     <message><source>Address of your server</source><translation>Endereço do seu servidor</translation></message>
     <message><source>For example 192.168.1.20:8096 or media.example.com</source><translation>Por exemplo, 192.168.1.20:8096 ou media.example.com</translation></message>
+    <message><source>Go to show</source><translation>Ir para a série</translation></message>
     <message><source>Continue</source><translation>Continuar</translation></message>
     <message><source>Cancel</source><translation>Cancelar</translation></message>
     <message><source>Looking for it…</source><translation>Procurando…</translation></message>
@@ -110,7 +111,6 @@
     <message><source>As on your server</source><translation>Como no seu servidor</translation></message>
     <message><source>Audio language</source><translation>Idioma do áudio</translation></message>
     <message><source>When a title has it</source><translation>Quando um título tem</translation></message>
-    <message><source>When a title has them</source><translation>Quando um título tem</translation></message>
     <message><source>Titles under posters</source><translation>Títulos sob os pôsteres</translation></message>
     <message><source>First</source><translation>Primeiro</translation></message>
     <message><source>On</source><translation>Ativado</translation></message>
@@ -151,5 +151,19 @@
     <message><source>Because you're watching ^1</source><translation>Porque você está vendo ^1</translation></message>
     <message><source>Top rated in ^1</source><translation>Mais bem avaliados em ^1</translation></message>
     <message><source>Nothing to suggest yet.</source><translation>Nenhuma sugestão ainda.</translation></message>
+    <message><source>Ends ^1</source><translation>Termina às ^1</translation></message>
+    <message><source>Skip recap</source><translation>Pular recapitulação</translation></message>
+    <message><source>Are you still watching?</source><translation>Você ainda está assistindo?</translation></message>
+    <message><source>Stop</source><translation>Parar</translation></message>
+    <message><source>Hidden until you've watched it</source><translation>Oculto até você assistir</translation></message>
+    <message><source>Version</source><translation>Versão</translation></message>
+    <message><source>Watchlist</source><translation>Minha lista</translation></message>
+    <message><source>Add to Watchlist</source><translation>Adicionar à minha lista</translation></message>
+    <message><source>Remove from Watchlist</source><translation>Remover da minha lista</translation></message>
+    <message><source>Ask if you're still watching</source><translation>Perguntar se você ainda está assistindo</translation></message>
+    <message><source>After two hours without the remote</source><translation>Depois de duas horas sem usar o controle</translation></message>
+    <message><source>Size and color are in your Roku's own settings, under Accessibility</source><translation>O tamanho e a cor ficam nas configurações do seu Roku, em Acessibilidade</translation></message>
+    <message><source>Hide spoilers</source><translation>Ocultar spoilers</translation></message>
+    <message><source>Pictures and descriptions of episodes you haven't watched</source><translation>Imagens e descrições de episódios que você não viu</translation></message>
   </context>
 </TS>

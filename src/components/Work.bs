@@ -28,7 +28,12 @@ function result(a as object) as object
   isPlex = s?.type = "plex"
   out = {}
   if a.do = "rows"
-    if isPlex then out.rows = plex.rows(s) else out.rows = emby.rows(s)
+    if isPlex
+      out.rows = plex.rows(s)
+    else
+      out.libraries = emby.libraries(s)
+      out.rows = emby.rows(s, out.libraries)
+    end if
     out.url = s.url
   else if a.do = "keep"
     writeAsciiFile(LAST_HOME, formatJson(a.rows))
@@ -51,9 +56,12 @@ function result(a as object) as object
   else if a.do = "collection"
     if isPlex then out.items = plex.collection(s, a.id) else out.items = emby.collection(s, a.id)
   else if a.do = "item"
-    if isPlex then out.item = plex.item(s, a.id) else out.item = emby.item(s, a.id)
+    if isPlex then out.item = plex.item(s, a.id, text(a.file)) else out.item = emby.item(s, a.id, text(a.file))
   else if a.do = "play"
-    if isPlex then item = plex.item(s, a.id) else item = emby.item(s, a.id)
+    item = a.item
+    if item = invalid
+      if isPlex then item = plex.item(s, a.id, text(a.file)) else item = emby.item(s, a.id, text(a.file))
+    end if
     out.item = item
     ' What was chosen for this film, or else the language of the episode before it, or else the one in Settings. "off" is a choice too.
     chosen = prefs()
@@ -68,7 +76,11 @@ function result(a as object) as object
   else if a.do = "mark"
     if isPlex then plex.mark(s, a.id, a.seen) else emby.mark(s, a.id, a.seen)
   else if a.do = "save"
-    emby.save(s, a.id, a.saved)
+    if isPlex then plex.save(s, a.ids, a.saved) else emby.save(s, a.id, a.saved)
+  else if a.do = "later"
+    out.items = plex.later(s)
+  else if a.do = "isLater"
+    out.saved = plex.isLater(s, a.ids)
   else if a.do = "near"
     out.near = emby.near()
   else if a.do = "find"
@@ -113,10 +125,21 @@ function reach(s as object) as object
   for each w in s.ways
     asked.push({url: w + pick(s.type = "plex", "/identity", "/System/Info/Public")})
   end for
-  answers = net.all(asked, 6000, s.id)
+  section = createObject("roRegistrySection", "mizly")
+  was = ""
+  if section.exists("at " + s.id) then was = section.read("at " + s.id)
+  known = -1
+  for n = 0 to s.ways.count() - 1
+    if s.ways[n] = was then known = n
+  end for
+  answers = net.all(asked, 6000, s.id, known)
   for n = 0 to answers.count() - 1
     if net.idOf(answers[n].data) = s.id
       s.url = s.ways[n]
+      if n <> known
+        section.write("at " + s.id, s.url)
+        section.flush()
+      end if
       s.reached = true
       return s
     end if
