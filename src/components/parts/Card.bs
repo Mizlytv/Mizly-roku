@@ -79,7 +79,7 @@ sub onContent()
   c = m.top.itemContent?.card
   if c = invalid or m.top.width < 1 then return
   wide = m.top.width > m.top.height
-  picture(text(pick(wide, text(c.still, c.wide), c.poster)))
+  picture(text(pick(wide, pick(unseen(c), c.wide, text(c.still, c.wide)), c.poster)))
   if m.top.itemContent.episodes = true
     say(m.title, c.sub)
     say(m.sub, c.code)

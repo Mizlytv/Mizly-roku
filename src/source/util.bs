@@ -65,7 +65,7 @@ end sub
 
 ' What this person chose in Settings. All names in lower case, or the Roku doesn't find them back.
 function prefs() as object
-  out = {intro: false, credits: false, follow: true, mbps: 0, back: 0, audio: "", subs: "", names: true, sharp: true, size: 1.0, hidden: []}
+  out = {intro: false, credits: false, follow: true, mbps: 0, back: 0, audio: "", subs: "", names: true, sharp: true, size: 1.0, hidden: [], spoilers: false, still: true}
   section = createObject("roRegistrySection", "mizly")
   saved = invalid
   if section.exists("prefs") then saved = parseJson(section.read("prefs"))
@@ -236,6 +236,43 @@ function following(all as object, id as string) as object
   end for
   if out = invalid then return []
   return out
+end function
+
+' When something this long would end, if it started now.
+function endsAt(seconds as double) as string
+  at = createObject("roDateTime")
+  at.fromSeconds(at.asSeconds() + int(seconds))
+  at.toLocalTime()
+  hour = at.getHours()
+  after = ""
+  if left(createObject("roDeviceInfo").getClockFormat(), 2) = "12"
+    after = pick(hour < 12, " AM", " PM")
+    hour = (hour + 11) mod 12 + 1
+  end if
+  return with_("Ends ^1", hour.toStr() + ":" + right("0" + at.getMinutes().toStr(), 2) + after)
+end function
+
+' Which of a title's files to take: the one they chose, or else the sharpest that this TV can show. 4K on another one only takes longer.
+function fileFor(files as object, chosen as string) as integer
+  out = 0
+  for n = 0 to files.count() - 1
+    if files[n].id = chosen then return n
+  end for
+  if files.count() < 2 or files[0].width <= 1920 or val(createObject("roDeviceInfo").getVideoMode()) >= 2160 then return 0
+  for n = 1 to files.count() - 1
+    if files[n].width <= 1920 and (files[out].width > 1920 or files[n].width > files[out].width) then out = n
+  end for
+  return out
+end function
+
+' "Extended  1080p  8 Mbps"
+function fileName(name as string, width as dynamic, kbps as double) as string
+  size = sizeWord(width)
+  out = []
+  for each p in [name, pick(size <> "" and name.inStr(size) >= 0, "", size), pick(kbps > 0, cint(pick(kbps < 1000, 1000, kbps) / 1000).toStr() + " Mbps", "")]
+    if p <> "" then out.push(p)
+  end for
+  return out.join("  ")
 end function
 
 ' What isn't empty, next to each other.

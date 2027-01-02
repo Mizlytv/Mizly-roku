@@ -51,9 +51,9 @@ function result(a as object) as object
   else if a.do = "collection"
     if isPlex then out.items = plex.collection(s, a.id) else out.items = emby.collection(s, a.id)
   else if a.do = "item"
-    if isPlex then out.item = plex.item(s, a.id) else out.item = emby.item(s, a.id)
+    if isPlex then out.item = plex.item(s, a.id, text(a.file)) else out.item = emby.item(s, a.id, text(a.file))
   else if a.do = "play"
-    if isPlex then item = plex.item(s, a.id) else item = emby.item(s, a.id)
+    if isPlex then item = plex.item(s, a.id, text(a.file)) else item = emby.item(s, a.id, text(a.file))
     out.item = item
     ' What was chosen for this film, or else the language of the episode before it, or else the one in Settings. "off" is a choice too.
     chosen = prefs()
@@ -68,7 +68,11 @@ function result(a as object) as object
   else if a.do = "mark"
     if isPlex then plex.mark(s, a.id, a.seen) else emby.mark(s, a.id, a.seen)
   else if a.do = "save"
-    emby.save(s, a.id, a.saved)
+    if isPlex then plex.save(s, a.ids, a.saved) else emby.save(s, a.id, a.saved)
+  else if a.do = "later"
+    out.items = plex.later(s)
+  else if a.do = "isLater"
+    out.saved = plex.isLater(s, a.ids)
   else if a.do = "near"
     out.near = emby.near()
   else if a.do = "find"

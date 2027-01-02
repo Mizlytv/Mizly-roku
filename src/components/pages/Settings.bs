@@ -53,6 +53,7 @@ function lines() as object
       {key: "follow", name: tr("Play the next episode automatically"), how: ""}
       {key: "back", name: tr("Rewind when you resume"), how: tr("To get back into the story"), options: backs}
       {key: "mbps", name: tr("Video quality"), how: tr("Choose a lower one if videos keep stopping to load"), options: speeds}
+      {key: "still", name: tr("Ask if you're still watching"), how: tr("After two hours without the remote")}
     ]
   else if m.tabs.at = 1
     spoken = [["", tr("As on your server")]]
@@ -63,13 +64,14 @@ function lines() as object
     end for
     return [
       {key: "audio", name: tr("Audio language"), how: tr("When a title has it"), options: spoken}
-      {key: "subs", name: tr("Subtitles"), how: tr("When a title has them"), options: read}
+      {key: "subs", name: tr("Subtitles"), how: tr("Size and color are in your Roku's own settings, under Accessibility"), options: read}
     ]
   else if m.tabs.at = 2
     return [
       {key: "size", name: tr("Poster size"), how: "", options: [[0.85, tr("Small")], [1, tr("Normal")], [1.2, tr("Large")]]}
       {key: "names", name: tr("Titles under posters"), how: ""}
       {key: "sharp", name: tr("Quality on posters"), how: tr("Such as 4K, in the corner")}
+      {key: "spoilers", name: tr("Hide spoilers"), how: tr("Pictures and descriptions of episodes you haven't watched")}
     ]
   else if m.tabs.at = 3
     out = []

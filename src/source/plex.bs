@@ -243,7 +243,7 @@ namespace plex
     return out
   end function
 
-  function item(s as object, id as string) as object
+  function item(s as object, id as string, file = "" as string) as object
     a = net.one(plex.ask(s, "/library/metadata/" + id, {"includeGuids": 1, "includeMarkers": 1, "includeExtras": 1}))
     if a?.MediaContainer?.Metadata = invalid or a.MediaContainer.Metadata.count() = 0 then throw net.problem(404)
     it = a.MediaContainer.Metadata[0]
@@ -270,7 +270,16 @@ namespace plex
         if p.type = "intro" or p.type = "credits" then out.marks.push({kind: p.type, from: number(p.startTimeOffset) / 1000, "to": number(p.endTimeOffset) / 1000})
       end for
     end if
-    media = it.Media?[0]
+    out.files = []
+    at = 0
+    if it.Media <> invalid
+      for each x in it.Media
+        out.files.push({id: out.files.count().toStr(), width: number(x.width), name: fileName(text(x.title), x.width, number(x.bitrate))})
+      end for
+      at = fileFor(out.files, file)
+      if at > 0 then out.picked = at.toStr()
+    end if
+    media = it.Media?[at]
     part = media?.Part?[0]
     if part = invalid then return out
     out.media = {part: text(part.id), key: text(part.key), container: text(media.container), video: lcase(text(media.videoCodec)), profile: lcase(text(media.videoProfile)), kbps: number(media.bitrate), depth: 8, dolby: 0}
@@ -366,7 +375,7 @@ namespace plex
     if can.eac3 then audio += ",eac3"
     any = "container=*&videoCodec=*&audioCodec=*&subtitleCodec=*)"
     values = {
-      path: "/library/metadata/" + film.id, "mediaIndex": 0, "partIndex": 0, "hasMDE": 1, session: going.session, "transcodeSessionId": going.session, "X-Plex-Session-Identifier": going.session,
+      path: "/library/metadata/" + film.id, "mediaIndex": text(film.picked, "0"), "partIndex": 0, "hasMDE": 1, session: going.session, "transcodeSessionId": going.session, "X-Plex-Session-Identifier": going.session,
       "X-Plex-Client-Profile-Name": "Generic",
       "X-Plex-Client-Profile-Extra": "add-direct-play-profile(type=videoProfile&protocol=http&" + any + "+add-transcode-target(type=videoProfile&context=streaming&protocol=hls&container=mpegts&videoCodec=h264&audioCodec=" + audio + ")+add-limitation(scope=videoCodec&scopeName=h264&type=upperBound&name=video.bitDepth&value=8)"
     }
@@ -386,6 +395,47 @@ namespace plex
 
   sub mark(s as object, id as string, seen as boolean)
     net.one(plex.ask(s, pick(seen, "/:/scrobble", "/:/unscrobble"), {key: id, identifier: "com.plexapp.plugins.library"}))
+  end sub
+
+  ' ---------- the watchlist, which the account has and not a server
+
+  function account(s as object, path as string, values = {} as object) as object
+    return {url: "https://discover.provider.plex.tv" + path + "?" + net.query(values), headers: plex.headers(text(s.account, s.token))}
+  end function
+
+  ' What Plex itself calls a title, or "".
+  function guidOf(ids as object) as string
+    for each id in ids
+      if left(id, 5) = "plex:" then return id.split("/").pop()
+    end for
+    return ""
+  end function
+
+  ' The newest ones that this server has.
+  function later(s as object) as object
+    kept = net.one(plex.account(s, "/library/sections/watchlist/all", {"sort": "watchlistedAt:desc", "X-Plex-Container-Start": 0, "X-Plex-Container-Size": 30}))?.MediaContainer?.Metadata
+    wants = []
+    if kept <> invalid
+      for each i in kept
+        if i.type = "movie" or i.type = "show" then wants.push(plex.ask(s, "/library/all", {type: pick(i.type = "movie", 1, 2), "guid": text(i["guid"]), "includeGuids": 1}))
+      end for
+    end if
+    return plex.together(s, net.all(wants))
+  end function
+
+  ' Whether it's on the list, or invalid when this sign-in can't say.
+  function isLater(s as object, ids as object) as dynamic
+    key = plex.guidOf(ids)
+    if key = "" then return invalid
+    a = net.all([plex.account(s, "/library/metadata/" + key + "/userState")], 5000)[0]
+    if a.code <> 200 then return invalid
+    return formatJson(a.data).inStr("watchlistedAt") >= 0
+  end function
+
+  sub save(s as object, ids as object, saved as boolean)
+    q = plex.account(s, pick(saved, "/actions/addToWatchlist", "/actions/removeFromWatchlist"), {"ratingKey": plex.guidOf(ids)})
+    q.method = "PUT"
+    net.one(q)
   end sub
 
   ' ---------- adding: the person approves Mizly on plex.tv/link
@@ -428,7 +478,7 @@ namespace plex
             if kind = round then ways.push(text(c.uri))
           end for
         end for
-        if ways.count() > 0 then out.push({type: "plex", id: r.clientIdentifier, name: text(r.name, "Plex"), url: ways[0], ways: ways, token: r.accessToken, user: ""})
+        if ways.count() > 0 then out.push({type: "plex", id: r.clientIdentifier, name: text(r.name, "Plex"), url: ways[0], ways: ways, token: r.accessToken, account: token, user: ""})
       end if
     end for
     return out

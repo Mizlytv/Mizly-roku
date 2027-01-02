@@ -110,8 +110,16 @@ sub onRows(e as object)
   if a.error <> invalid
     m.errors.push(s.name + ": " + a.error)
   else
+    was = invalid
+    if m.rows[s.id] <> invalid
+      for each r in m.rows[s.id]
+        if r.title = tr("Watchlist") then was = r
+      end for
+    end if
     m.rows[s.id] = a.rows
+    if was <> invalid then putLater(s.id, was.items)
     keep(s.id, a.url)
+    if s.type = "plex" then m.work.push(work({do: "later", server: serverOf(s.id)}, "onLater"))
   end if
   paint()
   if m.left = 0
@@ -121,6 +129,25 @@ sub onRows(e as object)
 end sub
 
 sub onKept()
+end sub
+
+' Plex keeps a watchlist with the account, so it comes after what the server itself has.
+sub onLater(e as object)
+  a = e.getData()
+  if a.items = invalid then return
+  putLater(a.ask.server.id, a.items)
+  paint()
+  if m.left = 0 and m.errors.count() = 0 then m.saving = work({do: "keep", rows: m.rows}, "onKept")
+end sub
+
+' Under Continue Watching.
+sub putLater(server as string, items as object)
+  out = []
+  for each r in m.rows[server]
+    if r.title <> tr("Watchlist") then out.push(r)
+    if out.count() = 1 and items.count() > 0 and r.title <> tr("Watchlist") then out.push({title: tr("Watchlist"), wide: false, items: items})
+  end for
+  m.rows[server] = out
 end sub
 
 sub paint()
@@ -169,7 +196,7 @@ sub onFocused()
   c = m.shelves.focused
   facts = [c.sub, text(c.genre), pick(number(c.runs) > 0, duration(c.runs), "")]
   if c.code <> "" then facts.unshift(c.code)
-  m.hero.about = {title: c.title, logo: c.logo, rated: c.rated, line: listed(facts), words: c.overview}
+  m.hero.about = {title: c.title, logo: c.logo, rated: c.rated, line: listed(facts), words: pick(unseen(c), "", c.overview)}
   if m.art.uri = "" then onCalm() else m.calm.control = "start"
 end sub
 

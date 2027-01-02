@@ -75,7 +75,7 @@ export function jellyfin(name: string, id: string, port: number, has: number[], 
 
 const plexFilm = (i: number, at = 0) => ({Rating: [{image: "imdb://image.rating", type: "audience", value: 7.9}, {image: "rottentomatoes://image.rating.ripe", type: "critic", value: 9.1}], Director: [{tag: "Cole Ray"}], Role: [{tag: "Ann Lee", role: "Mara"}, {tag: "Theo Park", role: "Finn"}],
   Extras: {Metadata: [{ratingKey: "790", subtype: "trailer", title: "Trailer 1", thumb: "/library/metadata/790/thumb"}]}, ratingKey: String(700 + i), type: "movie", title: TITLES[i], year: 2019 + i % 7, summary: WORDS[i % 4], contentRating: "PG", duration: 6000000, viewOffset: at * 6000000, guid: "plex://movie/" + i, Guid: [{id: "tmdb://" + (100 + i)}],
-  Media: [{container: "mkv", videoCodec: "h264", videoProfile: "high", width: 1920, bitrate: 9000, Part: [{id: 31, key: "/library/parts/31/file.mkv", Stream: [{id: 1, streamType: 1, codec: "h264", bitDepth: 8}, {id: 2, streamType: 2, codec: "aac", selected: true, extendedDisplayTitle: "English (AAC Stereo)", languageCode: "eng"},
+  Media: [{container: "mkv", videoCodec: "hevc", width: 3840, bitrate: 50000, Part: [{id: 30, key: "/library/parts/30/file.mkv", Stream: []}]}, {container: "mkv", videoCodec: "h264", videoProfile: "high", width: 1920, bitrate: 9000, Part: [{id: 31, key: "/library/parts/31/file.mkv", Stream: [{id: 1, streamType: 1, codec: "h264", bitDepth: 8}, {id: 2, streamType: 2, codec: "aac", selected: true, extendedDisplayTitle: "English (AAC Stereo)", languageCode: "eng"},
     {id: 3, streamType: 3, codec: "srt", extendedDisplayTitle: "English (SRT)", languageCode: "eng"}, {id: 4, streamType: 3, codec: "pgs", extendedDisplayTitle: "French (PGS)", languageCode: "fre"}]}]}]})
 export function plex(name: string, id: string, port: number, has: number[]) {
   const all = () => has.map(i => plexFilm(i, i === has[0] ? .3 : 0)), box = (more: object) => ({MediaContainer: more})
@@ -85,6 +85,7 @@ export function plex(name: string, id: string, port: number, has: number[]) {
     if (p === "/library/sections") return box({Directory: [{key: "1", type: "movie", title: "Films"}, {key: "2", type: "artist", title: "Music"}]})
     if (p === "/hubs/continueWatching") return box({Hub: [{title: "Continue Watching", Metadata: all().slice(0, 1)}]})
     if (p === "/hubs/promoted") return box({Hub: [{title: "Recently Added Films", Metadata: all()}, {title: "Continue Watching", hubIdentifier: "home.continue", Metadata: all().slice(0, 1)}]})
+    if (p === "/library/all") return box({Metadata: all().filter(i => i.guid === q.get("guid"))})
     if (p === "/library/sections/1/all") return box({Metadata: all()})
     if (p === "/hubs/search") return box({Hub: [{type: "actor", Directory: q.get("query") === "Ann Lee" ? [{id: 55, tag: "Ann Lee"}] : []}, {type: "movie", Metadata: all().filter(i => i.title.toLowerCase().includes(q.get("query")!.toLowerCase()))}]})
     if (p === "/library/sections/1/collections") return box({Metadata: [{ratingKey: "705", title: "Sky Trilogy", childCount: 3, thumb: "/library/metadata/705/thumb"}]})
@@ -103,6 +104,9 @@ export const approval = {done: false}
 export const LONG = "abcdefghijklmnopqrstuvwxy"
 export const plexTv = (port: number, servers: {id: string, name: string, port: number}[]) => serve("plex.tv", port, (p, q, _, method) => {
   if (p === "/api/v2/pins") return q.get("strong") ? {id: 2, code: LONG} : {id: 1, code: "K7QX"}
+  if (p === "/library/sections/watchlist/all") return {MediaContainer: {Metadata: [{type: "movie", guid: "plex://movie/5"}, {type: "movie", guid: "plex://movie/11"}]}}
+  if (p.endsWith("/userState")) return {MediaContainer: {UserState: p.includes("/5/") ? {watchlistedAt: 1} : {}}}
+  if (p.startsWith("/actions/")) return {}
   if (p === "/api/v2/pins/1") return {id: 1, code: "K7QX", authToken: null}
   if (p === "/api/v2/pins/2") return {id: 2, code: LONG, authToken: approval.done && q.get("code") === LONG ? "account" : null}
   if (p === "/api/v2/resources") return servers.map(s => ({name: s.name, clientIdentifier: s.id, provides: "server", accessToken: "ptok", connections: [

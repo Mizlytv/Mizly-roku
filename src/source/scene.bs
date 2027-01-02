@@ -17,6 +17,11 @@ function serverOf(id as string) as dynamic
   return invalid
 end function
 
+' Whether this is an episode whose story they don't want to know yet.
+function unseen(c as object) as boolean
+  return m.global.look.spoilers and c.kind = "episode" and not c.seen and (c.percent = invalid or c.percent = 0)
+end function
+
 ' As many posters next to each other as fit, in the size they chose.
 sub sizeGrid(grid as object)
   k = m.global.look.size

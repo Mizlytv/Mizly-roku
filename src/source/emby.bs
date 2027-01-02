@@ -169,7 +169,7 @@ namespace emby
     return emby.list(s, net.one(emby.ask(s, "/Items", {"SearchTerm": words, "Recursive": "true", "Fields": "ProviderIds,Overview,Width,Height,Genres", "IncludeItemTypes": "Movie,Series", "Limit": 20})))
   end function
 
-  function item(s as object, id as string) as object
+  function item(s as object, id as string, file = "" as string) as object
     page = net.one(emby.ask(s, "/Items", {"Ids": id, "Fields": "Overview,MediaSources,MediaStreams,ProviderIds,Genres,People,CommunityRating,CriticRating"}))
     if page?.Items = invalid or page.Items.count() = 0 then throw net.problem(404)
     i = page.Items[0]
@@ -189,12 +189,24 @@ namespace emby
       return out
     end if
     if i.MediaSources = invalid or i.MediaSources.count() = 0 then return out
-    source = i.MediaSources[0]
+    out.files = []
+    for each x in i.MediaSources
+      wide = 0
+      if x.MediaStreams <> invalid
+        for each t in x.MediaStreams
+          if t.Type = "Video" and wide = 0 then wide = number(t.Width)
+        end for
+      end if
+      out.files.push({id: text(x.Id), width: wide, name: fileName(text(x.Name), wide, number(x.Bitrate) / 1000)})
+    end for
+    at = fileFor(out.files, file)
+    source = i.MediaSources[at]
+    if at > 0 then out.picked = text(source.Id)
     out.marks = []
     parts = net.all([emby.ask(s, "/MediaSegments/" + id)], 2000)[0].data?.Items ' Jellyfin from 10.10. The others don't have it
     if parts <> invalid
       for each p in parts
-        kind = pick(p.Type = "Intro", "intro", pick(p.Type = "Outro", "credits", ""))
+        kind = pick(p.Type = "Intro", "intro", pick(p.Type = "Outro", "credits", pick(p.Type = "Recap", "recap", "")))
         if kind <> "" then out.marks.push({kind: kind, from: number(p.StartTicks) / 10000000, "to": number(p.EndTicks) / 10000000})
       end for
     end if
@@ -259,9 +271,13 @@ namespace emby
     end if
     if audio <> "" then body["AudioStreamIndex"] = audio.toInt()
     if sub_ <> "" then body["SubtitleStreamIndex"] = sub_.toInt()
+    if text(film.picked) <> "" then body["MediaSourceId"] = film.picked
     info = net.one({url: s.url + "/Items/" + film.id + "/PlaybackInfo?" + net.query({"userId": s.user}), headers: emby.headers(s), body: body}, 60000)
     if info?.MediaSources = invalid or info.MediaSources.count() = 0 then throw tr("The server found nothing it can play.")
     source = info.MediaSources[0]
+    for each x in info.MediaSources
+      if text(x.Id) = text(film.picked) then source = x
+    end for
     out = {session: text(info.PlaySessionId), source: text(source.Id), subs: [], "audioTrack": 0}
     if source.SupportsDirectPlay = true and not convert
       out.url = emby.pass(s, "/Videos/" + film.id + "/stream?" + net.query({"static": "true", "mediaSourceId": source.Id, "playSessionId": out.session, "deviceId": deviceId()}))

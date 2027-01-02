@@ -26,6 +26,7 @@ sub open()
   a = m.top.args
   m.after = a.after
   m.prefs = prefs()
+  m.file = text(a.file)
   begin(a.id, a.audio, a.sub_, a.start)
 end sub
 
@@ -40,7 +41,7 @@ sub begin(id as string, audio as string, sub_ as string, start as double)
   m.started = false
   m.at = 0
   m.long.control = "start"
-  m.work = work({do: "play", server: serverOf(m.top.args.server), id: id, audio: audio, sub_: sub_, sound: m.sound, words: m.words, convert: m.convert}, "onPlay")
+  m.work = work({do: "play", server: serverOf(m.top.args.server), id: id, audio: audio, sub_: sub_, sound: m.sound, words: m.words, file: m.file, convert: m.convert}, "onPlay")
 end sub
 
 sub onLong()
@@ -152,7 +153,7 @@ sub offer()
       onJump()
       return
     end if
-    m.jump.items = [pick(m.nextNow, tr("Next episode"), pick(here.kind = "intro", tr("Skip intro"), tr("Skip credits")))]
+    m.jump.items = [pick(m.nextNow, tr("Next episode"), pick(here.kind = "intro", tr("Skip intro"), pick(here.kind = "recap", tr("Skip recap"), tr("Skip credits"))))]
     m.jump.visible = true
     m.jump.setFocus(true)
   end if
@@ -176,7 +177,19 @@ sub onJump()
 end sub
 
 sub follow()
+  if m.prefs.still and createObject("roDeviceInfo").timeSinceLastKeypress() > 7200 ' nobody touched the remote for two hours
+    m.video.control = "stop"
+    p = m.top.createChild("Picker")
+    p.title = tr("Are you still watching?")
+    p.options = [tr("Continue"), tr("Stop")]
+    p.observeField("picked", "onStill")
+    p.observeField("closed", "onStill")
+    m.picker = p
+    p.setFocus(true)
+    return
+  end if
   m.convert = false
+  m.file = "" ' that was about one title
   ' The next one in the same languages.
   for each t in m.item.audio
     if t.id = m.now.audio then m.sound = t.lang
@@ -189,6 +202,13 @@ sub follow()
   id = after.shift()
   m.after = after
   begin(id, "", "", 0)
+end sub
+
+sub onStill(e as object)
+  m.top.removeChild(m.picker)
+  m.picker = invalid
+  m.video.setFocus(true)
+  if e.getField() = "picked" and e.getData() = 0 then follow() else m.top.go = {back: true}
 end sub
 
 sub report(state as string, paused as boolean)

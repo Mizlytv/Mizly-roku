@@ -111,7 +111,6 @@
     <message><source>As on your server</source><translation>Como en tu servidor</translation></message>
     <message><source>Audio language</source><translation>Idioma del audio</translation></message>
     <message><source>When a title has it</source><translation>Cuando un título lo tiene</translation></message>
-    <message><source>When a title has them</source><translation>Cuando un título los tiene</translation></message>
     <message><source>Titles under posters</source><translation>Títulos bajo los pósteres</translation></message>
     <message><source>First</source><translation>Primero</translation></message>
     <message><source>On</source><translation>Activado</translation></message>
@@ -152,5 +151,19 @@
     <message><source>Because you're watching ^1</source><translation>Porque estás viendo ^1</translation></message>
     <message><source>Top rated in ^1</source><translation>Mejor valoradas en ^1</translation></message>
     <message><source>Nothing to suggest yet.</source><translation>Todavía no hay sugerencias.</translation></message>
+    <message><source>Ends ^1</source><translation>Termina a las ^1</translation></message>
+    <message><source>Skip recap</source><translation>Saltar resumen</translation></message>
+    <message><source>Are you still watching?</source><translation>¿Sigues viendo?</translation></message>
+    <message><source>Stop</source><translation>Detener</translation></message>
+    <message><source>Hidden until you've watched it</source><translation>Oculto hasta que lo veas</translation></message>
+    <message><source>Version</source><translation>Versión</translation></message>
+    <message><source>Watchlist</source><translation>Mi lista</translation></message>
+    <message><source>Add to Watchlist</source><translation>Añadir a mi lista</translation></message>
+    <message><source>Remove from Watchlist</source><translation>Quitar de mi lista</translation></message>
+    <message><source>Ask if you're still watching</source><translation>Preguntar si sigues viendo</translation></message>
+    <message><source>After two hours without the remote</source><translation>Tras dos horas sin usar el control remoto</translation></message>
+    <message><source>Size and color are in your Roku's own settings, under Accessibility</source><translation>El tamaño y el color están en los ajustes de tu Roku, en Accesibilidad</translation></message>
+    <message><source>Hide spoilers</source><translation>Ocultar spoilers</translation></message>
+    <message><source>Pictures and descriptions of episodes you haven't watched</source><translation>Imágenes y descripciones de episodios que no has visto</translation></message>
   </context>
 </TS>

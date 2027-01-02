@@ -29,7 +29,7 @@ export const stop = () => brs.terminateApp()
 /** A copy of the app that asks a pretend plex.tv. A real Roku makes names without quotes lowercase, and this simulator doesn't, so that's done here. */
 export function copy(from: string, to: string, plexTv: string) {
   cpSync(from, to, {recursive: true})
-  for (const f of readdirSync(to, {recursive: true}) as string[]) if (f.endsWith(".brs")) writeFileSync(`${to}/${f}`, readFileSync(`${to}/${f}`, "utf8").replace(/https:\/\/(clients\.)?plex\.tv/g, plexTv).replace(/^\s+\w+: /gm, name => name.toLowerCase()))
+  for (const f of readdirSync(to, {recursive: true}) as string[]) if (f.endsWith(".brs")) writeFileSync(`${to}/${f}`, readFileSync(`${to}/${f}`, "utf8").replace(/https:\/\/((clients|discover\.provider)\.)?plex\.tv/g, plexTv).replace(/^\s+\w+: /gm, name => name.toLowerCase()))
   return to
 }
 /** Waits until it's true, or says what didn't happen. */
