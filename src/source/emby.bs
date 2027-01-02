@@ -94,10 +94,9 @@ namespace emby
     return out
   end function
 
-  function rows(s as object) as object
+  function rows(s as object, mine as object) as object
     asked = [emby.ask(s, emby.own(s, "/Items/Resume", "/UserItems/Resume"), {"MediaTypes": "Video", "Limit": 20, "Fields": "ProviderIds,Overview,Width,Height,Genres"})]
     asked.push(emby.ask(s, "/Items", {"Recursive": "true", "Filters": "IsFavorite", "Fields": "ProviderIds,Overview,Width,Height,Genres", "IncludeItemTypes": "Movie,Series", "SortBy": "SortName", "Limit": 60}))
-    mine = emby.libraries(s)
     for each l in mine
       asked.push(emby.ask(s, "/Items", {"ParentId": l.id, "Recursive": "true", "Fields": "ProviderIds,Overview,Width,Height,Genres", "IncludeItemTypes": pick(l.kind = "movie", "Movie", "Episode"), "SortBy": "DateCreated", "SortOrder": "Descending", "Limit": 20}))
     end for
@@ -170,7 +169,11 @@ namespace emby
   end function
 
   function item(s as object, id as string, file = "" as string) as object
-    page = net.one(emby.ask(s, "/Items", {"Ids": id, "Fields": "Overview,MediaSources,MediaStreams,ProviderIds,Genres,People,CommunityRating,CriticRating"}))
+    both = [emby.ask(s, "/Items", {"Ids": id, "Fields": "Overview,MediaSources,MediaStreams,ProviderIds,Genres,People,CommunityRating,CriticRating"})]
+    if s.type <> "emby" then both.push(emby.ask(s, "/MediaSegments/" + id)) ' Jellyfin from 10.10. Together, so nobody waits for one after the other
+    both = net.all(both)
+    if both[0].code < 200 or both[0].code > 299 then throw net.problem(both[0].code)
+    page = both[0].data
     if page?.Items = invalid or page.Items.count() = 0 then throw net.problem(404)
     i = page.Items[0]
     out = emby.card(s, i)
@@ -203,7 +206,8 @@ namespace emby
     source = i.MediaSources[at]
     if at > 0 then out.picked = text(source.Id)
     out.marks = []
-    parts = net.all([emby.ask(s, "/MediaSegments/" + id)], 2000)[0].data?.Items ' Jellyfin from 10.10. The others don't have it
+    parts = invalid
+    if both.count() > 1 then parts = both[1].data?.Items
     if parts <> invalid
       for each p in parts
         kind = pick(p.Type = "Intro", "intro", pick(p.Type = "Outro", "credits", pick(p.Type = "Recap", "recap", "")))

@@ -29,8 +29,14 @@ sub open()
   m.work = []
   m.by = {}
   for each s in m.global.servers
-    m.work.push(work({do: "libraries", server: s}, "onLibraries"))
+    if m.global.libraries[s.id] <> invalid
+      m.by[s.id] = m.global.libraries[s.id]
+      m.left--
+    else
+      m.work.push(work({do: "libraries", server: s}, "onLibraries"))
+    end if
   end for
+  if m.left = 0 then choices()
 end sub
 
 sub awake()
@@ -41,8 +47,14 @@ end sub
 sub onLibraries(e as object)
   a = e.getData()
   m.left--
-  if a.libraries <> invalid then m.by[a.ask.server.id] = a.libraries
-  if m.left > 0 then return
+  if a.libraries <> invalid
+    m.by[a.ask.server.id] = a.libraries
+    keepLibraries(a.ask.server.id, a.libraries)
+  end if
+  if m.left = 0 then choices()
+end sub
+
+sub choices()
   names = []
   for each s in m.global.servers
     if m.by[s.id] <> invalid

@@ -32,6 +32,11 @@ end sub
 
 sub load()
   c = m.copies[m.copy]
+  ahead = m.top.args.item
+  if m.fresh and ahead <> invalid and m.file = ""
+    have(ahead)
+    return
+  end if
   m.work = work({do: "item", server: serverOf(c.server), id: c.id, file: m.file}, "onItem")
 end sub
 
@@ -54,7 +59,11 @@ sub onItem(e as object)
     end if
     return
   end if
-  m.item = a.item
+  have(a.item)
+end sub
+
+sub have(item as object)
+  m.item = item
   m.global.changed = {server: m.card.server, id: m.card.id, seen: m.item.seen, percent: m.item.percent}
   fromShow()
   paint(m.item)
@@ -323,7 +332,7 @@ end function
 
 sub play(start as double)
   c = m.copies[m.copy]
-  m.top.go = {page: "Player", args: {server: c.server, id: c.id, audio: m.audio, sub_: m.sub_, file: m.file, start: start, after: later(c.id)}}
+  m.top.go = {page: "Player", args: {server: c.server, id: c.id, audio: m.audio, sub_: m.sub_, file: m.file, item: m.item, start: start, after: later(c.id)}}
 end sub
 
 function later(id as string) as object

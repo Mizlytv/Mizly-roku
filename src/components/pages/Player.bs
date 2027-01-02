@@ -27,6 +27,7 @@ sub open()
   m.after = a.after
   m.prefs = prefs()
   m.file = text(a.file)
+  m.known = a.item
   begin(a.id, a.audio, a.sub_, a.start)
 end sub
 
@@ -36,12 +37,13 @@ end sub
 
 ' "start" is in seconds, or -1 for where they stopped.
 sub begin(id as string, audio as string, sub_ as string, start as double)
+  if m.known?.id <> id then m.known = invalid
   m.now = {id: id, audio: audio, sub_: sub_, start: start}
   m.play = invalid
   m.started = false
   m.at = 0
   m.long.control = "start"
-  m.work = work({do: "play", server: serverOf(m.top.args.server), id: id, audio: audio, sub_: sub_, sound: m.sound, words: m.words, file: m.file, convert: m.convert}, "onPlay")
+  m.work = work({do: "play", server: serverOf(m.top.args.server), id: id, audio: audio, sub_: sub_, sound: m.sound, words: m.words, file: m.file, item: m.known, convert: m.convert}, "onPlay")
 end sub
 
 sub onLong()
@@ -130,6 +132,9 @@ end sub
 sub onPosition()
   far = abs(m.video.position - m.at)
   m.at = m.video.position
+  if m.soon = invalid and m.after.count() > 0 and m.prefs.follow and number(m.item?.length) > 0 and m.item.length - m.at < 90
+    m.soon = work({do: "item", server: serverOf(m.top.args.server), id: m.after[0]}, "onReported") ' so it starts at once
+  end if
   if m.started and (far >= 5 or abs(m.at - m.saidAt) >= 10) then report("progress", m.video.state = "paused")
   offer()
 end sub
@@ -201,6 +206,8 @@ sub follow()
   after = m.after
   id = after.shift()
   m.after = after
+  m.known = m.soon?.answer?.item
+  m.soon = invalid
   begin(id, "", "", 0)
 end sub
 

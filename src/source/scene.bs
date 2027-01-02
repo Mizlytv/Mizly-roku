@@ -22,6 +22,13 @@ function unseen(c as object) as boolean
   return m.global.look.spoilers and c.kind = "episode" and not c.seen and (c.percent = invalid or c.percent = 0)
 end function
 
+' What a server has, for the pages that need it next.
+sub keepLibraries(id as string, list as object)
+  all = m.global.libraries
+  all[id] = list
+  m.global.libraries = all
+end sub
+
 ' As many posters next to each other as fit, in the size they chose.
 sub sizeGrid(grid as object)
   k = m.global.look.size

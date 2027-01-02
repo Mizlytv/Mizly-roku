@@ -117,6 +117,7 @@ sub onRows(e as object)
       end for
     end if
     m.rows[s.id] = a.rows
+    if a.libraries <> invalid then keepLibraries(s.id, a.libraries)
     if was <> invalid then putLater(s.id, was.items)
     keep(s.id, a.url)
     if s.type = "plex" then m.work.push(work({do: "later", server: serverOf(s.id)}, "onLater"))
@@ -202,10 +203,18 @@ end sub
 
 ' Only where they stop: not every picture on the way there.
 sub onCalm()
-  m.art.uri = m.shelves.focused.art
+  c = m.shelves.focused
+  m.art.uri = c.art
+  if m.ahead?.ask?.id = c.id or serverOf(c.server) = invalid then return
+  m.ahead = work({do: "item", server: serverOf(c.server), id: c.id}, "onKept") ' they may open it next
+  m.since = createObject("roTimespan")
 end sub
 
 sub onPicked()
   m.away = true
-  m.top.go = {page: "Title", args: {card: m.shelves.picked.card}}
+  c = m.shelves.picked.card
+  ahead = invalid
+  if m.ahead?.ask?.id = c.id and m.since.totalSeconds() < 60 and m.ahead.ask.server.id = c.server then ahead = m.ahead.answer?.item
+  m.ahead = invalid
+  m.top.go = {page: "Title", args: {card: c, item: ahead}}
 end sub
