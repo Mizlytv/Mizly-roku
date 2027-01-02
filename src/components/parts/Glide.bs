@@ -1,0 +1,24 @@
+' The light behind the button that the remote is on. It glides to the next one: [x, y, width].
+sub init()
+  for each id in ["pill", "run", "place", "wide"]
+    m[id] = m.top.findNode(id)
+  end for
+end sub
+
+sub move()
+  t = m.top.to
+  if t.count() < 3 then return
+  m.run.control = "stop"
+  if not m.pill.visible or m.pill.width = 0
+    m.pill.translation = [t[0], t[1]]
+    m.pill.width = t[2]
+    return
+  end if
+  m.place.keyValue = [m.pill.translation, [t[0], t[1]]]
+  m.wide.keyValue = [m.pill.width, t[2]]
+  m.run.control = "start"
+end sub
+
+sub show()
+  m.pill.visible = m.top.shown
+end sub

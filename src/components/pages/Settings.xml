@@ -6,13 +6,9 @@
     <function name="awake" />
   </interface>
   <children>
-    <Label id="title" translation="[176,90]" color="0xFFFFFFFF"><Font role="font" uri="pkg:/fonts/Bold.ttf" size="56" /></Label>
-    <Label id="which" translation="[176,200]" color="0xFFFFFFFF"><Font role="font" uri="pkg:/fonts/Bold.ttf" size="34" /></Label>
-    <Label id="first" translation="[176,246]" width="1300" color="0xFFFFFF99"><Font role="font" uri="pkg:/fonts/Regular.ttf" size="26" /></Label>
-    <LabelList id="list" translation="[176,310]" itemSize="[900,76]" numRows="7" itemSpacing="[0,12]" textHorizAlign="left" color="0xFFFFFFE6" focusedColor="0x101012FF" focusBitmapUri="pkg:/images/box.9.png" vertFocusAnimationStyle="floatingFocus">
-      <Font role="font" uri="pkg:/fonts/Medium.ttf" size="30" />
-      <Font role="focusedFont" uri="pkg:/fonts/Medium.ttf" size="30" />
-    </LabelList>
-    <Label id="about" translation="[176,980]" width="1500" color="0xFFFFFF80"><Font role="font" uri="pkg:/fonts/Regular.ttf" size="24" /></Label>
+    <Label id="title" translation="[96,140]" color="0xFFFFFFFF"><Font role="font" uri="pkg:/fonts/Bold.ttf" size="56" /></Label>
+    <Buttons id="tabs" translation="[96,240]" room="1728" />
+    <MarkupGrid id="list" itemComponentName="Line" translation="[96,350]" itemSize="[1300,96]" itemSpacing="[0,10]" numColumns="1" numRows="6" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" />
+    <Label id="about" translation="[96,1000]" width="1500" color="0xFFFFFF80"><Font role="font" uri="pkg:/fonts/Regular.ttf" size="24" /></Label>
   </children>
 </component>

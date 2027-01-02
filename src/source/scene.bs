@@ -17,6 +17,36 @@ function serverOf(id as string) as dynamic
   return invalid
 end function
 
+' As many posters next to each other as fit, in the size they chose.
+sub sizeGrid(grid as object)
+  k = m.global.look.size
+  wide = cint(210 * k)
+  grid.numColumns = cint(7 / k - 0.3)
+  grid.itemSize = [wide, cint(315 * k) + 76]
+  grid.itemSpacing = [(1728 - grid.numColumns * wide) / (grid.numColumns - 1), 32]
+end sub
+
+' Puts these in a grid. What's there already stays, because a new list blinks.
+sub fillGrid(grid as object, list as object)
+  root = grid.content
+  fresh = root = invalid
+  if fresh then root = createObject("roSGNode", "ContentNode")
+  putCards(root, list, false)
+  if fresh then grid.content = root
+end sub
+
+sub putCards(row as object, list as object, episodes as boolean)
+  for n = 0 to list.count() - 1
+    if n < row.getChildCount()
+      c = row.getChild(n)
+      if formatJson(c.card) <> formatJson(list[n]) then c.card = list[n]
+    else
+      row.createChild("ContentNode").addFields({card: list[n], episodes: episodes})
+    end if
+  end for
+  if row.getChildCount() > list.count() then row.removeChildrenIndex(row.getChildCount() - list.count(), list.count())
+end sub
+
 ' Lower goes first.
 function orderOf() as object
   out = {}

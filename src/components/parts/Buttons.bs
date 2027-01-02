@@ -3,7 +3,9 @@ import "pkg:/source/scene.bs"
 import "pkg:/source/util.bs"
 
 sub init()
-  m.row = m.top.findNode("row")
+  for each id in ["row", "backs", "glide", "words", "slide", "slideTo"]
+    m[id] = m.top.findNode(id)
+  end for
   m.font = createObject("roSGNode", "Font")
   m.font.uri = "pkg:/fonts/Medium.ttf"
   m.font.size = 28
@@ -13,20 +15,20 @@ sub init()
 end sub
 
 sub build()
-  m.row.removeChildrenIndex(m.row.getChildCount(), 0)
+  m.backs.removeChildrenIndex(m.backs.getChildCount(), 0)
+  m.words.removeChildrenIndex(m.words.getChildCount(), 0)
   m.all = []
   x = 0
   for each name in m.top.items
-    g = m.row.createChild("Group")
-    g.translation = [x, 0]
-    back = g.createChild("Poster")
+    back = m.backs.createChild("Poster")
     back.uri = "pkg:/images/pill.9.png"
-    label = g.createChild("Label")
+    back.translation = [x, 0]
+    label = m.words.createChild("Label")
     label.font = m.font
     say(label, name)
     label.height = 66
     label.vertAlign = "center"
-    label.translation = [34, 0]
+    label.translation = [x + 34, 0]
     wide = label.boundingRect().width + 68
     back.width = wide
     back.height = 66
@@ -44,7 +46,6 @@ sub paint()
     on_ = here and n = m.top.at
     i.back.opacity = 0.14
     if n = m.top.chosen then i.back.opacity = 0.32
-    if on_ then i.back.opacity = 1
     ink = "0xFFFFFFFF"
     if on_ then ink = "0x101012FF"
     i.label.color = ink
@@ -54,7 +55,12 @@ sub paint()
   i = m.all[within(m.top.at, m.all.count())]
   over = i.x + i.wide - m.top.room
   if over < 0 then over = 0
-  m.row.translation = [-over, 0]
+  m.glide.shown = here
+  m.glide.to = [i.x, 0, i.wide]
+  if over = -m.row.translation[0] then return
+  m.slide.control = "stop"
+  m.slideTo.keyValue = [m.row.translation, [-over, 0]]
+  m.slide.control = "start"
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean

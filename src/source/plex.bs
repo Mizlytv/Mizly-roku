@@ -59,7 +59,15 @@ namespace plex
     if it.type = "movie" or it.type = "episode" then c.sharp = sizeWord(it.Media?[0]?.width)
     c.poster = plex.picture(s, "/library/metadata/" + from + "/thumb", 330, 495)
     c.wide = plex.picture(s, "/library/metadata/" + from + "/art", 600, 338)
-    c.art = plex.picture(s, "/library/metadata/" + from + "/art", 1280, 720)
+    c.art = plex.picture(s, "/library/metadata/" + from + "/art", 1920, 1080)
+    c.rated = text(it.contentRating)
+    c.genre = text(it.Genre?[0]?.tag)
+    c.runs = number(it.duration) / 1000
+    if it.Image <> invalid
+      for each i in it.Image
+        if i.type = "clearLogo" then c.logo = s.url + "/photo/:/transcode?" + net.query({width: 640, height: 160, "minSize": 0, upscale: 0, url: i.url, format: "png", "X-Plex-Token": s.token})
+      end for
+    end if
     all = [text(it["guid"])] ' Plex sends both spellings
     if type(it["Guid"]) = "roArray"
       for each g in it["Guid"]
@@ -100,8 +108,8 @@ namespace plex
       hubs = answers[n].data?.MediaContainer?.Hub
       if hubs <> invalid
         for each h in hubs
-          again = lcase(text(h.hubIdentifier)).inStr("continue") >= 0 or lcase(text(h.title)) = "continue watching"
-          if n = 0 or not again then out.push({title: pick(n = 0, tr("Continue Watching"), text(h.title)), wide: n = 0, items: plex.list(s, h.Metadata)})
+          again = lcase(text(h.hubIdentifier)).inStr("continue") >= 0 or lcase(text(h.hubIdentifier)).inStr("ondeck") >= 0 or lcase(text(h.title)) = "continue watching"
+          if n = 0 or not again then out.push({title: pick(n = 0, tr("Continue Watching"), text(h.title)), wide: n = 0, library: pick(n = 0, "", text(h.Metadata?[0]?.librarySectionID)), items: plex.list(s, h.Metadata)})
         end for
       end if
     end for
@@ -143,6 +151,88 @@ namespace plex
     return out
   end function
 
+  ' Plex only says who gave a rating by the picture that goes with it.
+  function scores(it as object) as object
+    all = it["Rating"]
+    if type(all) <> "roArray" then all = [{image: it.ratingImage, value: it["rating"], type: "critic"}, {image: it.audienceRatingImage, value: it.audienceRating, type: "audience"}]
+    out = []
+    for each r in all
+      from = text(r.image).split("://")[0]
+      if from = "rottentomatoes" then out.push(cards.score(number(r.value) * 10, pick(text(r.type) = "audience", "RT " + tr("audience"), "Rotten Tomatoes"), true))
+      if from = "imdb" then out.push(cards.score(r.value, "IMDb", false))
+      if from = "themoviedb" then out.push(cards.score(r.value, "TMDB", false))
+    end for
+    return out
+  end function
+
+  function extras(s as object, id as string) as object
+    out = []
+    a = net.one(plex.ask(s, "/library/metadata/" + id, {"includeExtras": 1}))
+    found = a?.MediaContainer?.Metadata?[0]?.Extras?.Metadata
+    if found = invalid then return out
+    for each x in found
+      name = cards.extraName(text(x.subtype))
+      if name <> "" then out.push(cards.other(s, "extra", text(x.ratingKey), text(x.title, name), name, plex.picture(s, text(x.thumb), 600, 338)))
+    end for
+    return out
+  end function
+
+  ' Plex only knows people by a number, which its search tells.
+  function person(s as object, name as string) as object
+    a = net.one(plex.ask(s, "/hubs/search", {query: name, limit: 10}))
+    wants = []
+    if a?.MediaContainer?.Hub <> invalid
+      mine = plex.libraries(s)
+      for each h in a.MediaContainer.Hub
+        if (h.type = "actor" or h.type = "director") and h.Directory <> invalid
+          for each d in h.Directory
+            if lcase(text(d.tag)) = lcase(name) and wants.count() < 12
+              for each l in mine
+                q = {type: pick(l.kind = "movie", 1, 2), sort: "year:desc", "includeGuids": 1, "X-Plex-Container-Start": 0, "X-Plex-Container-Size": 100}
+                q[h.type] = text(d.id)
+                wants.push(plex.ask(s, "/library/sections/" + l.id + "/all", q))
+              end for
+            end if
+          end for
+        end if
+      end for
+    end if
+    return plex.together(s, net.all(wants))
+  end function
+
+  ' The titles of several answers, each once.
+  function together(s as object, answers as object) as object
+    out = []
+    seen = {}
+    for each a in answers
+      for each c in plex.list(s, a.data?.MediaContainer?.Metadata)
+        if seen[c.id] = invalid then out.push(c)
+        seen[c.id] = true
+      end for
+    end for
+    return out
+  end function
+
+  function collections(s as object) as object
+    out = []
+    wants = []
+    for each l in plex.libraries(s)
+      wants.push(plex.ask(s, "/library/sections/" + l.id + "/collections"))
+    end for
+    for each a in net.all(wants)
+      if a.data?.MediaContainer?.Metadata <> invalid
+        for each i in a.data.MediaContainer.Metadata
+          out.push(cards.other(s, "collection", text(i.ratingKey), text(i.title), titles(number(i.childCount)), plex.picture(s, text(i.thumb, text(i.composite)), 330, 495)))
+        end for
+      end if
+    end for
+    return out
+  end function
+
+  function collection(s as object, id as string) as object
+    return plex.list(s, net.one(plex.ask(s, "/library/collections/" + id + "/children", {"includeGuids": 1}))?.MediaContainer?.Metadata)
+  end function
+
   function search(s as object, words as string) as object
     out = []
     a = net.one(plex.ask(s, "/hubs/search", {query: words, limit: 20, "includeGuids": 1}))
@@ -154,11 +244,20 @@ namespace plex
   end function
 
   function item(s as object, id as string) as object
-    a = net.one(plex.ask(s, "/library/metadata/" + id, {"includeGuids": 1, "includeMarkers": 1}))
+    a = net.one(plex.ask(s, "/library/metadata/" + id, {"includeGuids": 1, "includeMarkers": 1, "includeExtras": 1}))
     if a?.MediaContainer?.Metadata = invalid or a.MediaContainer.Metadata.count() = 0 then throw net.problem(404)
     it = a.MediaContainer.Metadata[0]
     out = plex.card(s, it)
     out.append({resume: number(it.viewOffset) / 1000, length: number(it.duration) / 1000, rated: text(it.contentRating), year: text(it.year), audio: [], subs: [], seasons: [], file: ""})
+    out.scores = plex.scores(it)
+    out.people = []
+    for each who in [[it.Director, tr("Director")], [it.Writer, tr("Writer")], [it.Role, ""]]
+      if type(who[0]) = "roArray"
+        for each p in who[0]
+          if out.people.count() < 20 then out.people.push(cards.other(s, "person", "", text(p.tag), text(p.role, who[1]), text(p.thumb)))
+        end for
+      end if
+    end for
     if out.kind = "episode" then out.show = text(it.grandparentRatingKey)
     if out.kind = "show"
       all = net.one(plex.ask(s, "/library/metadata/" + id + "/allLeaves"))
@@ -229,7 +328,8 @@ namespace plex
     beside = words <> invalid and words.key <> ""
     within_ = words <> invalid and words.key = "" and film.media.container = "mkv" and (words.codec = "srt" or words.codec = "subrip")
     if beside then out.subs.push({"TrackName": s.url + words.key + "?" + net.query({format: "srt", "X-Plex-Token": s.token}), "Language": words.lang, "Description": words.label})
-    if not convert and (words = invalid or beside or within_) and plex.plays(film, sound, can)
+    most = prefs().mbps
+    if not convert and (most = 0 or film.media.kbps <= most * 1000) and (words = invalid or beside or within_) and plex.plays(film, sound, can)
       if within_ then out.inside = placeOf(film.subs, sub_)
       out.url = plex.pass(s, film.media.key)
       out.format = formatOf(film.media.container)
@@ -247,7 +347,7 @@ namespace plex
       q.method = "PUT"
       net.one(q)
     end if
-    want = {protocol: "hls", "directPlay": 0, "directStream": 1, "directStreamAudio": 1, "fastSeek": 1, "videoQuality": 99, "maxVideoBitrate": 20000, "videoResolution": "1920x1080", subtitles: pick(words <> invalid and not beside, "burn", "none")}
+    want = {protocol: "hls", "directPlay": 0, "directStream": 1, "directStreamAudio": 1, "fastSeek": 1, "videoQuality": 99, "maxVideoBitrate": pick(most > 0, most, 20) * 1000, "videoResolution": pick(most > 0 and most < 8, "1280x720", "1920x1080"), subtitles: pick(words <> invalid and not beside, "burn", "none")}
     q = plex.asked(s, film, out, want)
     decision = net.one(q, 60000)?.MediaContainer
     if number(decision?.generalDecisionCode) >= 2000 then throw with_("Plex can't play this: ^1", text(decision.generalDecisionText))

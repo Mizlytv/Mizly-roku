@@ -12,10 +12,11 @@ sub init()
     PrimaryTextColor: "0xFFFFFFFF", SecondaryTextColor: "0xFFFFFFB3", FocusColor: "0xFFFFFFFF", FocusItemColor: "0x101012FF", KeyboardColor: "0xFFFFFF1F", InputFieldColor: "0xFFFFFF1F"
   }
   m.top.palette = colors
-  m.global.addFields({servers: savedServers()})
+  m.global.addFields({servers: savedServers(), look: prefs(), art: ""})
   m.pages = m.top.findNode("pages")
-  m.rail = m.top.findNode("rail")
-  m.rail.observeField("picked", "onRail")
+  m.fade = m.top.findNode("fade")
+  m.bar = m.top.findNode("bar")
+  m.bar.observeField("picked", "onBar")
   m.stack = []
   if m.global.servers.count() = 0 then show("Add", {first: true}, true) else show("Home", {}, true)
 end sub
@@ -29,21 +30,27 @@ sub onLink()
 end sub
 
 sub show(name as string, args as object, root as boolean)
+  m.global.art = ""
+  if m.stack.count() > 0
+    art = m.stack.peek().findNode("art")
+    if art <> invalid then m.global.art = art.uri
+  end if
   if root
     while m.stack.count() > 0
       m.pages.removeChild(m.stack.pop())
     end while
-    m.rail.visible = m.global.servers.count() > 0
-    m.rail.page = name
+    m.bar.visible = m.global.servers.count() > 0
+    m.bar.page = text(args.page, name)
   else
     m.stack.peek().visible = false
-    m.rail.visible = false
+    m.bar.visible = false
   end if
   page = createObject("roSGNode", name)
   m.pages.appendChild(page)
   m.stack.push(page)
   page.observeField("go", "onGo")
   page.args = args
+  m.fade.control = "start"
   page.callFunc("awake")
 end sub
 
@@ -62,12 +69,24 @@ sub back()
   m.pages.removeChild(m.stack.pop())
   page = m.stack.peek()
   page.visible = true
-  m.rail.visible = m.stack.count() = 1 and m.global.servers.count() > 0
+  m.fade.control = "start"
+  m.bar.visible = m.stack.count() = 1 and m.global.servers.count() > 0
   page.callFunc("awake")
 end sub
 
-sub onRail()
-  if m.rail.picked = m.rail.page then m.stack.peek().callFunc("awake") else show(m.rail.picked, {}, true)
+sub onBar()
+  to_ = m.bar.picked
+  if to_ = m.bar.page
+    m.stack.peek().callFunc("awake")
+  else if to_ = "Movies" or to_ = "Shows"
+    show("Libraries", {page: to_, kind: pick(to_ = "Movies", "movie", "show")}, true)
+  else if to_ = "Collections"
+    show("Titles", {page: to_, title: tr("Collections"), do: "collections"}, true)
+  else if to_ = "ForYou"
+    show("Home", {page: to_}, true)
+  else
+    show(to_, {}, true)
+  end if
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
@@ -77,18 +96,22 @@ function onKeyEvent(key as string, press as boolean) as boolean
       back()
       return true
     end if
-    if m.rail.visible and not m.rail.isInFocusChain()
-      m.rail.setFocus(true)
+    if m.bar.visible and m.bar.page <> "Home"
+      show("Home", {}, true)
+      return true
+    end if
+    if m.bar.visible and not m.bar.isInFocusChain()
+      m.bar.setFocus(true)
       return true
     end if
     m.top.leave = true
     return true
   end if
-  if key = "left" and m.rail.visible and m.stack.count() = 1 and not m.rail.isInFocusChain()
-    m.rail.setFocus(true)
+  if key = "up" and m.bar.visible and not m.bar.isInFocusChain()
+    m.bar.setFocus(true)
     return true
   end if
-  if key = "right" and m.rail.isInFocusChain()
+  if key = "down" and m.bar.isInFocusChain()
     m.stack.peek().callFunc("awake")
     return true
   end if

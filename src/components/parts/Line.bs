@@ -1,0 +1,40 @@
+' One setting: its name, what it does, and what is chosen.
+import "pkg:/source/scene.bs"
+
+sub init()
+  for each id in ["back", "name", "how", "value"]
+    m[id] = m.top.findNode(id)
+  end for
+  m.how.opacity = 0.7
+end sub
+
+sub onContent()
+  n = m.top.itemContent
+  if n <> invalid and (m.node = invalid or not n.isSameNode(m.node))
+    if m.node <> invalid then m.node.unobserveFieldScoped("line")
+    m.node = n
+    n.observeFieldScoped("line", "onContent") ' so what changes does so in its place
+  end if
+  c = m.top.itemContent?.line
+  if c = invalid then return
+  say(m.name, c.name)
+  say(m.how, c.how)
+  say(m.value, c.value)
+  m.name.height = 96
+  if c.how <> "" then m.name.height = 62
+  paint()
+end sub
+
+sub paint()
+  ' While the list moves, nothing has the focus yet. So it goes by how near it is.
+  near = m.top.focusPercent
+  if m.top.itemHasFocus then near = 1
+  if not m.top.gridHasFocus then near = 0
+  on_ = near > 0.5
+  m.back.opacity = 0.1 + 0.9 * near
+  ink = "0xFFFFFFFF"
+  if on_ then ink = "0x101012FF"
+  for each n in [m.name, m.how, m.value]
+    n.color = ink
+  end for
+end sub

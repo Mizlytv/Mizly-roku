@@ -6,32 +6,24 @@
     <message><source>Add a server</source><translation>Adicionar um servidor</translation></message>
     <message><source>Your Plex, Jellyfin, Emby and Silo in one place. Which one do you want to add first?</source><translation>Seu Plex, Jellyfin, Emby e Silo em um só lugar. Qual você quer adicionar primeiro?</translation></message>
     <message><source>Which one do you want to add?</source><translation>Qual você quer adicionar?</translation></message>
-    <message><source>found on your network</source><translation>encontrado na sua rede</translation></message>
     <message><source>Address of your server</source><translation>Endereço do seu servidor</translation></message>
     <message><source>For example 192.168.1.20:8096 or media.example.com</source><translation>Por exemplo, 192.168.1.20:8096 ou media.example.com</translation></message>
     <message><source>Continue</source><translation>Continuar</translation></message>
     <message><source>Cancel</source><translation>Cancelar</translation></message>
     <message><source>Looking for it…</source><translation>Procurando…</translation></message>
-    <message><source>Approve this code</source><translation>Aprove este código</translation></message>
-    <message><source>In Jellyfin, on a phone or computer where you're signed in, open your profile and choose Quick Connect. Then enter this code.</source><translation>No Jellyfin, em um celular ou computador em que você já entrou, abra seu perfil e escolha Quick Connect. Depois digite este código.</translation></message>
     <message><source>Use a password</source><translation>Usar uma senha</translation></message>
     <message><source>Username on ^1</source><translation>Nome de usuário em ^1</translation></message>
     <message><source>Password of ^1</source><translation>Senha de ^1</translation></message>
     <message><source>Leave it empty if there is none.</source><translation>Deixe em branco se não houver.</translation></message>
     <message><source>Signing in…</source><translation>Entrando…</translation></message>
-    <message><source>On a phone or computer, open plex.tv/link and enter this code.</source><translation>Em um celular ou computador, abra plex.tv/link e digite este código.</translation></message>
-    <message><source>Scan this with your phone and approve Mizly. Or open plex.tv/link and enter the code.</source><translation>Escaneie com o celular e aprove o Mizly. Ou abra plex.tv/link e digite o código.</translation></message>
     <message><source>Link your Plex</source><translation>Vincule seu Plex</translation></message>
     <message><source>Waiting for you…</source><translation>Esperando você…</translation></message>
     <message><source>That didn't work</source><translation>Não funcionou</translation></message>
     <message><source>Settings</source><translation>Ajustes</translation></message>
     <message><source>Media servers</source><translation>Servidores de mídia</translation></message>
-    <message><source>The first one goes first when a title is on more than one.</source><translation>O primeiro tem prioridade quando um título está em mais de um.</translation></message>
-    <message><source>Not made by or connected to Plex, Jellyfin, Emby or Silo</source><translation>Não é feito por Plex, Jellyfin, Emby ou Silo nem ligado a eles</translation></message>
     <message><source>Put it first</source><translation>Colocar em primeiro</translation></message>
     <message><source>Remove it</source><translation>Remover</translation></message>
     <message><source>Home</source><translation>Início</translation></message>
-    <message><source>Libraries</source><translation>Bibliotecas</translation></message>
     <message><source>Search</source><translation>Buscar</translation></message>
     <message><source>Loading…</source><translation>Carregando…</translation></message>
     <message><source>Your servers have no movies or shows yet.</source><translation>Seus servidores ainda não têm filmes nem séries.</translation></message>
@@ -93,5 +85,71 @@
     <message><source>^1 didn't accept that username and password.</source><translation>^1 não aceitou esse usuário e senha.</translation></message>
     <message><source>This server only answers without https, so others could read your password on the way. If that's fine, type http:// in front of the address.</source><translation>Este servidor só responde sem https, então outros poderiam ler sua senha no caminho. Se tudo bem, digite http:// antes do endereço.</translation></message>
     <message><source>Media server</source><translation>Servidor de mídia</translation></message>
+    <message><source>Movies</source><translation>Filmes</translation></message>
+    <message><source>Shows</source><translation>Séries</translation></message>
+    <message><source>Type on your phone</source><translation>Digite pelo celular</translation></message>
+    <message><source>Whenever there is something to type, the keyboard in the Roku app on your phone works too.</source><translation>Quando houver algo para digitar, o teclado do app Roku no seu celular também funciona.</translation></message>
+    <message><source>Or scan this with your phone</source><translation>Ou escaneie com o celular</translation></message>
+    <message><source>On your network</source><translation>Na sua rede</translation></message>
+    <message><source>Approve a code on your phone</source><translation>Aprove um código no celular</translation></message>
+    <message><source>With a code or a password</source><translation>Com um código ou uma senha</translation></message>
+    <message><source>With your username and password</source><translation>Com seu usuário e senha</translation></message>
+    <message><source>Open this page on your phone or computer, and enter the code.</source><translation>Abra esta página no celular ou computador e digite o código.</translation></message>
+    <message><source>Link your Jellyfin</source><translation>Vincule seu Jellyfin</translation></message>
+    <message><source>Playback</source><translation>Reprodução</translation></message>
+    <message><source>Audio and subtitles</source><translation>Áudio e legendas</translation></message>
+    <message><source>Appearance</source><translation>Aparência</translation></message>
+    <message><source>Original</source><translation>Original</translation></message>
+    <message><source>Up to ^1 Mbps</source><translation>Até ^1 Mbps</translation></message>
+    <message><source>Skip intros automatically</source><translation>Pular aberturas automaticamente</translation></message>
+    <message><source>Skip credits automatically</source><translation>Pular créditos automaticamente</translation></message>
+    <message><source>When your server knows where they are</source><translation>Quando seu servidor sabe onde eles estão</translation></message>
+    <message><source>Play the next episode automatically</source><translation>Reproduzir o próximo episódio automaticamente</translation></message>
+    <message><source>Video quality</source><translation>Qualidade do vídeo</translation></message>
+    <message><source>Choose a lower one if videos keep stopping to load</source><translation>Escolha uma menor se os vídeos param para carregar</translation></message>
+    <message><source>As on your server</source><translation>Como no seu servidor</translation></message>
+    <message><source>Audio language</source><translation>Idioma do áudio</translation></message>
+    <message><source>When a title has it</source><translation>Quando um título tem</translation></message>
+    <message><source>When a title has them</source><translation>Quando um título tem</translation></message>
+    <message><source>Titles under posters</source><translation>Títulos sob os pôsteres</translation></message>
+    <message><source>First</source><translation>Primeiro</translation></message>
+    <message><source>On</source><translation>Ativado</translation></message>
+    <message><source>Japanese</source><translation>Japonês</translation></message>
+    <message><source>Korean</source><translation>Coreano</translation></message>
+    <message><source>Chinese</source><translation>Chinês</translation></message>
+    <message><source>^1 seconds</source><translation>^1 segundos</translation></message>
+    <message><source>Rewind when you resume</source><translation>Voltar ao retomar</translation></message>
+    <message><source>To get back into the story</source><translation>Para voltar à história</translation></message>
+    <message><source>Poster size</source><translation>Tamanho dos pôsteres</translation></message>
+    <message><source>Small</source><translation>Pequeno</translation></message>
+    <message><source>Normal</source><translation>Normal</translation></message>
+    <message><source>Large</source><translation>Grande</translation></message>
+    <message><source>Quality on posters</source><translation>Qualidade nos pôsteres</translation></message>
+    <message><source>Such as 4K, in the corner</source><translation>Como 4K, no canto</translation></message>
+    <message><source>Libraries</source><translation>Bibliotecas</translation></message>
+    <message><source>Hidden</source><translation>Oculta</translation></message>
+    <message><source>Shown</source><translation>Visível</translation></message>
+    <message><source>Trailer</source><translation>Trailer</translation></message>
+    <message><source>Clip</source><translation>Clipe</translation></message>
+    <message><source>Short film</source><translation>Curta-metragem</translation></message>
+    <message><source>Scene</source><translation>Cena</translation></message>
+    <message><source>Deleted scene</source><translation>Cena excluída</translation></message>
+    <message><source>Behind the scenes</source><translation>Bastidores</translation></message>
+    <message><source>Interview</source><translation>Entrevista</translation></message>
+    <message><source>Featurette</source><translation>Minidocumentário</translation></message>
+    <message><source>Viewers</source><translation>Público</translation></message>
+    <message><source>Critics</source><translation>Crítica</translation></message>
+    <message><source>audience</source><translation>público</translation></message>
+    <message><source>Director</source><translation>Direção</translation></message>
+    <message><source>Writer</source><translation>Roteiro</translation></message>
+    <message><source>1 title</source><translation>1 título</translation></message>
+    <message><source>^1 titles</source><translation>^1 títulos</translation></message>
+    <message><source>Trailers and extras</source><translation>Trailers e extras</translation></message>
+    <message><source>Cast and crew</source><translation>Elenco e equipe</translation></message>
+    <message><source>Collections</source><translation>Coleções</translation></message>
+    <message><source>For You</source><translation>Para você</translation></message>
+    <message><source>Because you're watching ^1</source><translation>Porque você está vendo ^1</translation></message>
+    <message><source>Top rated in ^1</source><translation>Mais bem avaliados em ^1</translation></message>
+    <message><source>Nothing to suggest yet.</source><translation>Nenhuma sugestão ainda.</translation></message>
   </context>
 </TS>

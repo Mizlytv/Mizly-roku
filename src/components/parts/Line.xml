@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="Line" extends="Group">
+  <interface>
+    <field id="itemContent" type="node" onChange="onContent" />
+    <field id="width" type="float" />
+    <field id="height" type="float" />
+    <field id="itemHasFocus" type="boolean" onChange="paint" />
+    <field id="focusPercent" type="float" onChange="paint" />
+    <field id="gridHasFocus" type="boolean" onChange="paint" />
+  </interface>
+  <children>
+    <Poster id="back" uri="pkg:/images/box.9.png" width="1300" height="96" />
+    <Label id="name" width="860" height="96" translation="[32,0]" vertAlign="center"><Font role="font" uri="pkg:/fonts/Medium.ttf" size="30" /></Label>
+    <Label id="how" width="860" translation="[32,54]"><Font role="font" uri="pkg:/fonts/Regular.ttf" size="23" /></Label>
+    <Label id="value" width="360" height="96" translation="[908,0]" horizAlign="right" vertAlign="center"><Font role="font" uri="pkg:/fonts/Medium.ttf" size="28" /></Label>
+  </children>
+</component>

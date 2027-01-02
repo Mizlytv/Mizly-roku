@@ -4,50 +4,174 @@ import "pkg:/source/scene.bs"
 sub init()
   m.list = m.top.findNode("list")
   m.list.observeField("itemSelected", "onPicked")
-  m.top.findNode("about").text = "Mizly " + createObject("roAppInfo").getVersion() + "  ·  mizly.org  ·  " + tr("Not made by or connected to Plex, Jellyfin, Emby or Silo")
+  m.tabs = m.top.findNode("tabs")
+  m.tabs.observeField("moved", "onTab")
+  m.tabs.observeField("picked", "onTab")
+  m.top.findNode("about").text = "Mizly " + createObject("roAppInfo").getVersion() + "  ·  mizly.org"
   m.top.findNode("title").text = tr("Settings")
-  m.top.findNode("which").text = tr("Media servers")
-  m.top.findNode("first").text = tr("The first one goes first when a title is on more than one.")
+  m.tabs.items = [tr("Playback"), tr("Audio and subtitles"), tr("Appearance"), tr("Libraries"), tr("Media servers")]
+  m.libraries = []
+  m.by = {}
 end sub
 
 sub open()
-  fill()
+  onTab()
 end sub
 
 sub awake()
+  m.global.look = prefs()
   fill()
   m.list.setFocus(true)
 end sub
 
-sub fill()
-  root = createObject("roSGNode", "ContentNode")
-  for each s in m.global.servers
-    n = root.createChild("ContentNode")
-    n.title = s.name + "  ·  " + kindName(s.type)
-  end for
-  n = root.createChild("ContentNode")
-  n.title = tr("Add a server")
-  m.list.content = root
+sub onTab()
+  m.tabs.chosen = m.tabs.at
+  if m.tabs.at = 3 and m.asking = invalid
+    m.asking = []
+    for each s in m.global.servers
+      m.asking.push(work({do: "libraries", server: s}, "onLibraries"))
+    end for
+  end if
+  fill()
+  m.list.jumpToItem = 0
 end sub
 
-function kindName(kind as string) as string
-  return ucase(left(kind, 1)) + mid(kind, 2)
+' A line is what it's called, what it does, and either a switch or a list to choose from: [value, its name].
+function lines() as object
+  if m.tabs.at = 0
+    speeds = [[0, tr("Original")]]
+    for each n in [40, 20, 12, 8, 4, 2]
+      speeds.push([n, with_("Up to ^1 Mbps", n.toStr())])
+    end for
+    backs = [[0, tr("Off")]]
+    for each n in [5, 10, 20, 30]
+      backs.push([n, with_("^1 seconds", n.toStr())])
+    end for
+    return [
+      {key: "intro", name: tr("Skip intros automatically"), how: tr("When your server knows where they are")}
+      {key: "credits", name: tr("Skip credits automatically"), how: tr("When your server knows where they are")}
+      {key: "follow", name: tr("Play the next episode automatically"), how: ""}
+      {key: "back", name: tr("Rewind when you resume"), how: tr("To get back into the story"), options: backs}
+      {key: "mbps", name: tr("Video quality"), how: tr("Choose a lower one if videos keep stopping to load"), options: speeds}
+    ]
+  else if m.tabs.at = 1
+    spoken = [["", tr("As on your server")]]
+    read = [["", tr("Off")]]
+    for each l in languages()
+      spoken.push([l[0].split(" ")[0], l[1]])
+      read.push([l[0].split(" ")[0], l[1]])
+    end for
+    return [
+      {key: "audio", name: tr("Audio language"), how: tr("When a title has it"), options: spoken}
+      {key: "subs", name: tr("Subtitles"), how: tr("When a title has them"), options: read}
+    ]
+  else if m.tabs.at = 2
+    return [
+      {key: "size", name: tr("Poster size"), how: "", options: [[0.85, tr("Small")], [1, tr("Normal")], [1.2, tr("Large")]]}
+      {key: "names", name: tr("Titles under posters"), how: ""}
+      {key: "sharp", name: tr("Quality on posters"), how: tr("Such as 4K, in the corner")}
+    ]
+  else if m.tabs.at = 3
+    out = []
+    for each l in m.libraries
+      out.push({library: l.server + "/" + l.id, name: l.title, how: l.serverName, value: pick(hides(l.server, l.id), tr("Hidden"), tr("Shown"))})
+    end for
+    return out
+  end if
+  out = []
+  for each s in m.global.servers
+    out.push({name: s.name, how: ucase(left(s.type, 1)) + mid(s.type, 2), value: pick(out.count() = 0 and m.global.servers.count() > 1, tr("First"), "")})
+  end for
+  out.push({name: tr("Add a server"), how: "", value: ""})
+  return out
 end function
+
+sub onLibraries(e as object)
+  a = e.getData()
+  if a.libraries = invalid then return
+  m.by[a.ask.server.id] = a.libraries
+  m.libraries = [] ' in the order of the servers, whoever answers first
+  for each s in m.global.servers
+    if m.by[s.id] <> invalid then m.libraries.append(m.by[s.id])
+  end for
+  if m.tabs.at = 3 then fill()
+end sub
+
+sub fill()
+  now = prefs()
+  m.lines = lines()
+  for each l in m.lines
+    if l.options <> invalid
+      for each o in l.options
+        if o[0] = now[l.key] then l.value = o[1]
+      end for
+    else if l.key <> invalid
+      l.value = pick(now[l.key], tr("On"), tr("Off"))
+    end if
+  end for
+  root = m.list.content
+  if root = invalid or root.getChildCount() <> m.lines.count()
+    at = m.list.itemFocused
+    root = createObject("roSGNode", "ContentNode")
+    for each l in m.lines
+      root.createChild("ContentNode").addFields({line: l})
+    end for
+    m.list.content = root
+    if at > 0 then m.list.jumpToItem = within(at, m.lines.count())
+  else
+    for n = 0 to m.lines.count() - 1
+      if formatJson(root.getChild(n).line) <> formatJson(m.lines[n]) then root.getChild(n).line = m.lines[n]
+    end for
+  end if
+end sub
 
 sub onPicked()
   m.at = m.list.itemSelected
-  if m.at = m.global.servers.count()
+  l = m.lines[m.at]
+  if l.options <> invalid
+    names = []
+    p = m.top.createChild("Picker")
+    p.title = l.name
+    for n = 0 to l.options.count() - 1
+      names.push(l.options[n][1])
+      if l.options[n][0] = prefs()[l.key] then p.chosen = n
+    end for
+    p.options = names
+    p.observeField("picked", "onChosen")
+    p.observeField("closed", "onChosen")
+    m.picker = p
+    p.setFocus(true)
+  else if l.key <> invalid
+    savePref(l.key, not prefs()[l.key])
+    awake()
+  else if l.library <> invalid
+    left_ = []
+    for each h in prefs().hidden
+      if h <> l.library then left_.push(h)
+    end for
+    if left_.count() = prefs().hidden.count() then left_.push(l.library)
+    savePref("hidden", left_)
+    awake()
+  else if m.at = m.global.servers.count()
     m.top.go = {page: "Add", args: {}}
-    return
+  else
+    d = createObject("roSGNode", "StandardMessageDialog")
+    d.title = l.name
+    d.buttons = [tr("Put it first"), tr("Remove it"), tr("Cancel")]
+    d.observeField("buttonSelected", "onServer")
+    m.top.getScene().dialog = d
   end if
-  d = createObject("roSGNode", "StandardMessageDialog")
-  d.title = m.global.servers[m.at].name
-  d.buttons = [tr("Put it first"), tr("Remove it"), tr("Cancel")]
-  d.observeField("buttonSelected", "onChoice")
-  m.top.getScene().dialog = d
 end sub
 
-sub onChoice(e as object)
+sub onChosen(e as object)
+  l = m.lines[m.at]
+  if e.getField() = "picked" then savePref(l.key, l.options[e.getData()][0])
+  m.top.removeChild(m.picker)
+  m.picker = invalid
+  awake()
+end sub
+
+sub onServer(e as object)
   list = m.global.servers
   s = list[m.at]
   if e.getData() < 2
@@ -59,3 +183,16 @@ sub onChoice(e as object)
   e.getRoSGNode().close = true
   if list.count() = 0 then m.top.go = {page: "Add", args: {first: true}, root: true} else awake()
 end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+  if not press then return false
+  if key = "up" and m.list.isInFocusChain()
+    m.tabs.setFocus(true)
+    return true
+  end if
+  if key = "down" and m.tabs.isInFocusChain() and m.lines.count() > 0
+    m.list.setFocus(true)
+    return true
+  end if
+  return key = "right" or key = "down"
+end function

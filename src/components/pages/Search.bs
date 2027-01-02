@@ -50,12 +50,7 @@ sub onFound(e as object)
     if m.by[s.id] <> invalid then all.append(m.by[s.id])
   end for
   m.cards = cards.oneEach(all, orderOf())
-  root = createObject("roSGNode", "ContentNode")
-  for each c in m.cards
-    n = root.createChild("ContentNode")
-    n.addFields({card: c, episodes: false})
-  end for
-  m.grid.content = root
+  fillGrid(m.grid, m.cards)
   m.note.text = pick(m.cards.count() = 0, pick(m.left > 0, tr("Searching…"), with_("Nothing found for “^1”", m.words)), "")
 end sub
 
@@ -75,5 +70,5 @@ function onKeyEvent(key as string, press as boolean) as boolean
     m.came = false
     return true
   end if
-  return key = "right" or key = "up" or key = "down"
+  return key = "right" or key = "down"
 end function

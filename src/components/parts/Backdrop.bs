@@ -1,0 +1,27 @@
+' The picture behind a page. The next one fades in over the one before, once it's here.
+sub init()
+  for each id in ["old", "fresh", "run"]
+    m[id] = m.top.findNode(id)
+  end for
+  m.fresh.observeField("loadStatus", "onLoaded")
+  m.run.observeField("state", "onRun")
+end sub
+
+sub change()
+  if m.fresh.uri = m.top.uri then return
+  if m.fresh.uri = "" and m.old.uri = "" then m.old.uri = m.global.art ' from the page before, so it isn't dark in between
+  m.run.control = "stop"
+  if m.fresh.loadStatus = "ready" then m.old.uri = m.fresh.uri
+  m.fresh.opacity = 0
+  m.fresh.uri = m.top.uri
+  if m.top.uri = "" then m.old.uri = ""
+end sub
+
+sub onLoaded()
+  if m.fresh.loadStatus = "ready" then m.run.control = "start"
+  if m.fresh.loadStatus = "failed" then m.old.uri = ""
+end sub
+
+sub onRun()
+  if m.run.state = "stopped" and m.fresh.loadStatus = "ready" then m.old.uri = m.fresh.uri
+end sub

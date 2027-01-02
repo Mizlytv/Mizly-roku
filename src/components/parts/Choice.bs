@@ -1,0 +1,35 @@
+' One kind of server, or one that was found at home.
+import "pkg:/source/scene.bs"
+
+sub init()
+  for each id in ["back", "tile", "letter", "name", "how", "chevron"]
+    m[id] = m.top.findNode(id)
+  end for
+  paint()
+end sub
+
+sub onContent()
+  c = m.top.itemContent?.choice
+  if c = invalid then return
+  say(m.name, c.name)
+  say(m.how, c.how)
+  m.letter.text = ucase(left(c.kind, 1))
+  m.tile.blendColor = {plex: "0xD9920AFF", jellyfin: "0x8A5CD6FF", emby: "0x3FA345FF", silo: "0x3B6FE0FF"}[c.kind]
+  paint()
+end sub
+
+sub paint()
+  ' While the list moves, nothing has the focus yet. So it goes by how near it is.
+  near = m.top.focusPercent
+  if m.top.itemHasFocus then near = 1
+  if not m.top.gridHasFocus then near = 0
+  on_ = near > 0.5
+  m.back.opacity = 0.1 + 0.9 * near
+  ink = "0xFFFFFFFF"
+  if on_ then ink = "0x101012FF"
+  m.name.color = ink
+  m.how.color = ink
+  m.chevron.blendColor = ink
+  m.how.opacity = 0.75
+  m.chevron.opacity = 0.6
+end sub

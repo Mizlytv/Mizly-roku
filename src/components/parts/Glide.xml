@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="Glide" extends="Group">
+  <interface>
+    <field id="to" type="floatarray" alwaysNotify="true" onChange="move" />
+    <field id="shown" type="boolean" value="false" onChange="show" />
+  </interface>
+  <children>
+    <Poster id="pill" uri="pkg:/images/pill.9.png" height="66" visible="false" />
+    <Animation id="run" duration="0.16" easeFunction="outCubic">
+      <Vector2DFieldInterpolator id="place" fieldToInterp="pill.translation" key="[0,1]" />
+      <FloatFieldInterpolator id="wide" fieldToInterp="pill.width" key="[0,1]" />
+    </Animation>
+  </children>
+</component>

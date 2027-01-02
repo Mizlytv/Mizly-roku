@@ -15,7 +15,7 @@ const film = (i: number, at = 0, seen = false) => ({Id: `f${i}`, Type: "Movie", 
     {Type: "Audio", Index: 2, Codec: "aac", Language: "fre", DisplayTitle: "French Stereo"}, {Type: "Subtitle", Index: 3, Codec: "subrip", Language: "eng", DisplayTitle: "English"}]}]})
 const episode = (s: number, e: number) => ({Id: `e${s}x${e}`, Type: "Episode", Name: PARTS[e - 1], SeriesName: "Lantern Street", SeriesId: "show", SeasonId: `s${s}`, ParentIndexNumber: s, IndexNumber: e, Overview: WORDS[e % 4], RunTimeTicks: 2400 * 1e7,
   UserData: {Played: s === 1 && e < 3, PlayedPercentage: 0, PlaybackPositionTicks: 0}, MediaSources: film(0).MediaSources})
-const show = {Id: "show", Type: "Series", Name: "Lantern Street", ProductionYear: 2023, Overview: "One street, twelve doors, and a lamplighter who knows what is behind each of them.", OfficialRating: "TV-14", ProviderIds: {Tvdb: "900"}, UserData: {Played: false}}
+const show = {Id: "show", Type: "Series", Name: "Lantern Street", ProductionYear: 2023, Overview: "One street, twelve doors, and a lamplighter who knows what is behind each of them.", OfficialRating: "TV-14", CommunityRating: 8.24, CriticRating: 91, People: [{Id: "a1", Name: "Ann Lee", Role: "Mara", Type: "Actor", PrimaryImageTag: "x"}, {Id: "a2", Name: "Cole Ray", Role: "", Type: "Director"}], ProviderIds: {Tvdb: "900"}, UserData: {Played: false}}
 const episodes = [1, 2].flatMap(s => [1, 2, 3, 4, 5, 6].map(e => episode(s, e)))
 
 /** Makes every answer wait, like a server that has to wake up. */
@@ -48,6 +48,11 @@ export function jellyfin(name: string, id: string, port: number, has: number[], 
     if (p === "/Users/AuthenticateWithQuickConnect") return {AccessToken: "tok", User: {Id: "u1", Name: "sam"}}
     if (p === "/UserViews") return {Items: [{Id: "m", Name: "Movies", CollectionType: "movies"}, {Id: "t", Name: "Shows", CollectionType: "tvshows"}, {Id: "x", Name: "Music", CollectionType: "music"}]}
     if (p.endsWith("/Similar")) return {Items: [film(6), film(9), show]}
+    if (p === "/Items/show/LocalTrailers") return [{Id: "f3", Name: "Lantern Street"}]
+    if (p === "/Items/show/SpecialFeatures") return [{Id: "f5", Name: "On the set", ExtraType: "BehindTheScenes"}, {Id: "f6", Name: "Sample", ExtraType: "Sample"}]
+    if (q.get("IncludeItemTypes") === "BoxSet") return {Items: [{Id: "f2", Name: "Harbor Saga", ChildCount: 2}]}
+    if (q.get("Person")) return {Items: [film(6), show]}
+    if (q.get("ParentId") === "f2") return {Items: [film(0), film(7)]}
     if (p === "/Genres") return {Items: [{Name: "Comedy"}, {Name: "Drama"}]}
     if (p === "/UserItems/Resume") return {Items: places.map(([i, at]) => film(i, at))}
     if (p.includes("/Images/")) return picture(p.split("/")[2], p.endsWith("Backdrop") || p.split("/")[2].startsWith("e"))
@@ -67,7 +72,8 @@ export function jellyfin(name: string, id: string, port: number, has: number[], 
   })
 }
 
-const plexFilm = (i: number, at = 0) => ({ratingKey: String(700 + i), type: "movie", title: TITLES[i], year: 2019 + i % 7, summary: WORDS[i % 4], contentRating: "PG", duration: 6000000, viewOffset: at * 6000000, guid: "plex://movie/" + i, Guid: [{id: "tmdb://" + (100 + i)}],
+const plexFilm = (i: number, at = 0) => ({Rating: [{image: "imdb://image.rating", type: "audience", value: 7.9}, {image: "rottentomatoes://image.rating.ripe", type: "critic", value: 9.1}], Director: [{tag: "Cole Ray"}], Role: [{tag: "Ann Lee", role: "Mara"}, {tag: "Theo Park", role: "Finn"}],
+  Extras: {Metadata: [{ratingKey: "790", subtype: "trailer", title: "Trailer 1", thumb: "/library/metadata/790/thumb"}]}, ratingKey: String(700 + i), type: "movie", title: TITLES[i], year: 2019 + i % 7, summary: WORDS[i % 4], contentRating: "PG", duration: 6000000, viewOffset: at * 6000000, guid: "plex://movie/" + i, Guid: [{id: "tmdb://" + (100 + i)}],
   Media: [{container: "mkv", videoCodec: "h264", videoProfile: "high", width: 1920, bitrate: 9000, Part: [{id: 31, key: "/library/parts/31/file.mkv", Stream: [{id: 1, streamType: 1, codec: "h264", bitDepth: 8}, {id: 2, streamType: 2, codec: "aac", selected: true, extendedDisplayTitle: "English (AAC Stereo)", languageCode: "eng"},
     {id: 3, streamType: 3, codec: "srt", extendedDisplayTitle: "English (SRT)", languageCode: "eng"}, {id: 4, streamType: 3, codec: "pgs", extendedDisplayTitle: "French (PGS)", languageCode: "fre"}]}]}]})
 export function plex(name: string, id: string, port: number, has: number[]) {
@@ -79,9 +85,11 @@ export function plex(name: string, id: string, port: number, has: number[]) {
     if (p === "/hubs/continueWatching") return box({Hub: [{title: "Continue Watching", Metadata: all().slice(0, 1)}]})
     if (p === "/hubs/promoted") return box({Hub: [{title: "Recently Added Films", Metadata: all()}, {title: "Continue Watching", hubIdentifier: "home.continue", Metadata: all().slice(0, 1)}]})
     if (p === "/library/sections/1/all") return box({Metadata: all()})
-    if (p === "/hubs/search") return box({Hub: [{type: "movie", Metadata: all().filter(i => i.title.toLowerCase().includes(q.get("query")!.toLowerCase()))}]})
+    if (p === "/hubs/search") return box({Hub: [{type: "actor", Directory: q.get("query") === "Ann Lee" ? [{id: 55, tag: "Ann Lee"}] : []}, {type: "movie", Metadata: all().filter(i => i.title.toLowerCase().includes(q.get("query")!.toLowerCase()))}]})
+    if (p === "/library/sections/1/collections") return box({Metadata: [{ratingKey: "705", title: "Sky Trilogy", childCount: 3, thumb: "/library/metadata/705/thumb"}]})
+    if (p === "/library/collections/705/children") return box({Metadata: all().slice(1)})
     if (p.endsWith("/related")) return box({Hub: [{title: "More with somebody", Metadata: all()}, {title: "More like it", Metadata: all().slice(1)}]})
-    if (p.startsWith("/library/metadata/")) return box({Metadata: all().filter(i => p.endsWith(i.ratingKey))})
+    if (p.startsWith("/library/metadata/")) return box({Metadata: [...all(), {...plexFilm(3), ratingKey: "790", type: "clip"}].filter(i => p.endsWith(i.ratingKey))})
     if (p.startsWith("/photo/")) return picture("f" + Number(/(\d+)\/(thumb|art)/.exec(q.get("url")!)![1]) % 100, q.get("url")!.endsWith("art"))
     if (p.endsWith("/decision")) return box({generalDecisionCode: 1000})
     return {}

@@ -1,3 +1,5 @@
+import "pkg:/source/util.bs"
+import "pkg:/source/scene.bs"
 ' Rows of titles: {title, wide, episodes, items}.
 sub init()
   t = m.top
@@ -21,29 +23,67 @@ sub init()
   t.observeField("rowItemSelected", "onPicked")
 end sub
 
+' Rows that stay aren't touched: only what's new comes in, and what's gone leaves.
 sub onShelves()
-  root = createObject("roSGNode", "ContentNode")
+  root = m.top.content
+  if root = invalid then root = createObject("roSGNode", "ContentNode")
+  if m.keys = invalid then m.keys = []
+  at = m.top.rowItemFocused
   sizes = []
   heights = []
+  k = m.global.look.size
+  n = 0
   for each s in m.top.shelves
-    row = root.createChild("ContentNode")
-    row.title = s.title
-    size = [210, 391]
-    if s.wide = true then size = [380, 290]
+    size = [cint(210 * k), cint(315 * k) + 76]
+    if s.wide = true then size = [cint(380 * k), cint(214 * k) + 76]
     sizes.push(size)
     heights.push(size[1])
-    for each c in s.items
-      n = row.createChild("ContentNode")
-      n.addFields({card: c, episodes: s.episodes = true})
-    end for
+    key = s.title + pick(s.wide = true, " wide", "")
+    while m.keys.count() > n and m.keys[n] <> key and later(key, n)
+      root.removeChildIndex(n)
+      m.keys.delete(n)
+    end while
+    if m.keys.count() <= n or m.keys[n] <> key
+      row = createObject("roSGNode", "ContentNode")
+      row.title = s.title
+      putCards(row, s.items, s.episodes = true)
+      root.insertChild(row, n)
+      kept = []
+      for p = 0 to n - 1
+        kept.push(m.keys[p])
+      end for
+      kept.push(key)
+      for p = n to m.keys.count() - 1
+        kept.push(m.keys[p])
+      end for
+      m.keys = kept
+      if m.top.isInFocusChain() and at <> invalid and at.count() = 2 and at[0] >= n and root.getChildCount() > 1 then at[0] = at[0] + 1 ' they stay on the same one
+    else
+      putCards(root.getChild(n), s.items, s.episodes = true)
+    end if
+    n++
   end for
+  while m.keys.count() > n
+    root.removeChildIndex(n)
+    m.keys.delete(n)
+  end while
   if sizes.count() = 0 then sizes = [[210, 391]]
-  at = m.top.rowItemFocused
   m.top.rowItemSize = sizes
   m.top.rowHeights = heights
-  m.top.content = root
-  if at <> invalid and at.count() = 2 and at[0] >= 0 and at[0] < m.top.shelves.count() and at[1] < m.top.shelves[at[0]].items.count() then m.top.jumpToRowItem = at
+  if m.top.content = invalid or not m.top.content.isSameNode(root)
+    m.top.content = root
+  else if at <> invalid and at.count() = 2 and at[0] >= 0 and formatJson(at) <> formatJson(m.top.rowItemFocused) and cardAt(at) <> invalid
+    m.top.jumpToRowItem = at
+  end if
 end sub
+
+' Whether this row comes further down, so the ones before it are gone.
+function later(key as string, n as integer) as boolean
+  for p = n + 1 to m.keys.count() - 1
+    if m.keys[p] = key then return true
+  end for
+  return false
+end function
 
 function cardAt(at as dynamic) as dynamic
   if at = invalid or at.count() < 2 or at[0] < 0 or at[0] >= m.top.shelves.count() then return invalid

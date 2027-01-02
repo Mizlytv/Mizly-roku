@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="Backdrop" extends="Group">
+  <interface>
+    <field id="uri" type="string" onChange="change" />
+  </interface>
+  <children>
+    <Poster id="old" width="1920" height="1080" loadDisplayMode="scaleToZoom" />
+    <Poster id="fresh" width="1920" height="1080" loadDisplayMode="scaleToZoom" opacity="0" />
+    <Animation id="run" duration="0.4" easeFunction="linear">
+      <FloatFieldInterpolator fieldToInterp="fresh.opacity" key="[0,1]" keyValue="[0,1]" />
+    </Animation>
+    <Poster uri="pkg:/images/shade.png" width="1920" height="1080" />
+  </children>
+</component>

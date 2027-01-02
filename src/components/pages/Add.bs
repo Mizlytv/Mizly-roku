@@ -4,11 +4,14 @@ import "pkg:/source/scene.bs"
 import "pkg:/source/qr.bs"
 
 sub init()
-  for each id in ["title", "words", "list", "code", "number", "wait", "qr", "squares", "other"]
+  for each id in ["title", "words", "start", "list", "phone", "phoneHow", "code", "place", "number", "wait", "qr", "squares", "scan", "other"]
     m[id] = m.top.findNode(id)
   end for
   m.list.observeField("itemSelected", "onPicked")
   m.other.observeField("picked", "onOther")
+  m.phone.text = tr("Type on your phone")
+  m.phoneHow.text = tr("Whenever there is something to type, the keyboard in the Roku app on your phone works too.")
+  m.scan.text = tr("Or scan this with your phone")
   m.near = []
 end sub
 
@@ -26,7 +29,7 @@ sub start()
   first = m.top.args.first = true
   m.title.text = pick(first, tr("Welcome to Mizly"), tr("Add a server"))
   m.words.text = pick(first, tr("Your Plex, Jellyfin, Emby and Silo in one place. Which one do you want to add first?"), tr("Which one do you want to add?"))
-  m.list.visible = true
+  m.start.visible = true
   fill()
 end sub
 
@@ -42,21 +45,29 @@ sub fill()
   m.options = []
   for each s in m.near
     if serverOf(s.id) = invalid
-      root.createChild("ContentNode").title = s.name + "  ·  " + tr("found on your network")
-      m.options.push({type: s.type, address: s.address})
+      option(root, s.type, s.name, {jellyfin: "Jellyfin", emby: "Emby", silo: "Silo"}[s.type] + "  ·  " + tr("On your network"), s.address)
     end if
   end for
-  for each kind in ["Plex", "Jellyfin", "Emby", "Silo"]
-    root.createChild("ContentNode").title = kind
-    m.options.push({type: lcase(kind), address: ""})
-  end for
+  option(root, "plex", "Plex", tr("Approve a code on your phone"), "")
+  option(root, "jellyfin", "Jellyfin", tr("With a code or a password"), "")
+  option(root, "emby", "Emby", tr("With your username and password"), "")
+  option(root, "silo", "Silo", tr("With your username and password"), "")
   m.list.content = root
+end sub
+
+sub option(root as object, kind as string, name as string, how as string, address as string)
+  root.createChild("ContentNode").addFields({choice: {kind: kind, name: name, how: how}})
+  m.options.push({type: kind, address: address})
 end sub
 
 sub onNear(e as object)
   if e.getData().near = invalid then return
   m.near = e.getData().near
-  if m.list.visible then fill()
+  if not m.start.visible then return
+  had = m.options.count()
+  at = m.list.itemFocused
+  fill()
+  if at > 0 then m.list.jumpToItem = at + m.options.count() - had ' they stay on what they were on
 end sub
 
 sub onPicked()
@@ -112,7 +123,10 @@ sub onFind(e as object)
     askName([])
     return
   end if
-  showCode(tr("Approve this code"), tr("In Jellyfin, on a phone or computer where you're signed in, open your profile and choose Quick Connect. Then enter this code."), a.quick.code, [tr("Use a password"), tr("Cancel")])
+  ' Jellyfin's own page for it. The one that is scanned has the code in it already.
+  link = a.found.url + "/web/#/quickconnect"
+  draw(link + "?code=" + a.quick.code)
+  showCode(tr("Link your Jellyfin"), tr("Open this page on your phone or computer, and enter the code."), link.split("://")[1], a.quick.code, [tr("Use a password"), tr("Cancel")])
   m.waiting = work({do: "quickDone", found: m.found, secret: a.quick.secret}, "onAdded")
 end sub
 
@@ -147,20 +161,21 @@ end sub
 sub onPlexCode(e as object)
   a = e.getData()
   if failed(a) then return
-  words = tr("On a phone or computer, open plex.tv/link and enter this code.")
-  if draw(a.pin.link) then words = tr("Scan this with your phone and approve Mizly. Or open plex.tv/link and enter the code.")
-  showCode(tr("Link your Plex"), words, a.pin.code, [tr("Cancel")])
+  draw(a.pin.link)
+  showCode(tr("Link your Plex"), tr("Open this page on your phone or computer, and enter the code."), "plex.tv/link", a.pin.code, [tr("Cancel")])
   m.waiting = work({do: "plexDone", pin: a.pin}, "onAdded")
 end sub
 
-sub showCode(title as string, words as string, code as string, buttons as object)
+sub showCode(title as string, words as string, place as string, code as string, buttons as object)
   m.title.text = title
   m.words.text = words
+  m.place.text = place
+  m.place.font.size = pick(len(place) > 28, 40, 64)
   m.number.text = code
   m.wait.text = tr("Waiting for you…")
   m.other.items = buttons
   m.other.at = 0
-  m.list.visible = false
+  m.start.visible = false
   m.code.visible = true
   m.other.setFocus(true)
 end sub

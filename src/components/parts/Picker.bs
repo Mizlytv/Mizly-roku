@@ -5,6 +5,9 @@ sub init()
   m.list = m.top.findNode("list")
   m.list.observeField("itemSelected", "onPicked")
   m.top.observeField("focusedChild", "onFocus")
+  m.bar = m.top.getScene().findNode("bar") ' it would lie on top of this
+  m.barWas = m.bar.visible
+  m.bar.visible = false
 end sub
 
 sub onTitle()
@@ -26,10 +29,14 @@ sub onFocus()
 end sub
 
 sub onPicked()
+  m.bar.visible = m.barWas
   m.top.picked = m.list.itemSelected
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
-  if press and (key = "back" or key = "left") then m.top.closed = true
+  if press and (key = "back" or key = "left")
+    m.bar.visible = m.barWas
+    m.top.closed = true
+  end if
   return true
 end function

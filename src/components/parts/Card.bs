@@ -16,6 +16,9 @@ sub onSize()
     n.width = w
     n.height = h
   end for
+  m.corners.width = w + 2 ' a hair larger, or the picture looks out from under the rounded corners
+  m.corners.height = h + 2
+  m.corners.translation = [-1, -1]
   m.name.width = w - 24
   m.name.height = h
   m.name.translation = [12, 0]
@@ -34,6 +37,12 @@ sub onSize()
 end sub
 
 sub onContent()
+  n = m.top.itemContent
+  if n <> invalid and (m.node = invalid or not n.isSameNode(m.node))
+    if m.node <> invalid then m.node.unobserveFieldScoped("card")
+    m.node = n
+    n.observeFieldScoped("card", "onContent") ' so what changes does so in its place
+  end if
   c = m.top.itemContent?.card
   if c = invalid or m.top.width < 1 then return
   wide = m.top.width > m.top.height
@@ -49,12 +58,14 @@ sub onContent()
     say(m.sub, line)
     say(m.name, c.title)
   end if
+  m.title.visible = m.global.look.names or m.top.itemContent.episodes = true
+  m.sub.visible = m.title.visible
   m.track.visible = c.percent > 0 and not c.seen
   m.done.visible = m.track.visible
   m.done.width = m.top.width * c.percent / 100
   m.seen.visible = c.seen
   m.sharp.width = 0
-  m.sharp.text = text(c.sharp)
+  m.sharp.text = pick(m.global.look.sharp, text(c.sharp), "")
   m.tag.visible = m.sharp.text <> ""
   room = m.sharp.boundingRect().width + 20
   m.sharp.width = room
@@ -65,5 +76,10 @@ sub onFocus()
   here = m.top.rowListHasFocus or m.top.gridHasFocus
   m.ring.opacity = 0
   if not here then return
+  if m.top.gridHasFocus ' a grid cuts off what's outside of the poster
+    m.ring.translation = [0, 0]
+    m.ring.width = m.top.width
+    m.ring.height = m.top.height - 76
+  end if
   if m.top.gridHasFocus then m.ring.opacity = m.top.focusPercent else m.ring.opacity = m.top.focusPercent * m.top.rowFocusPercent
 end sub

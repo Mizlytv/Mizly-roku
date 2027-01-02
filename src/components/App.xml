@@ -8,6 +8,9 @@
   <script type="text/brighterscript" uri="pkg:/source/scene.bs" />
   <children>
     <Group id="pages" />
-    <Rail id="rail" visible="false" />
+    <Animation id="fade" duration="0.2" easeFunction="outCubic">
+      <FloatFieldInterpolator fieldToInterp="pages.opacity" key="[0,1]" keyValue="[0.6,1]" />
+    </Animation>
+    <Bar id="bar" visible="false" />
   </children>
 </component>

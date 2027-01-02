@@ -1,0 +1,86 @@
+' Where to go, at the top of the main pages.
+sub init()
+  m.names = ["Search", "Home", "Movies", "Shows", "Collections", "ForYou", "Settings"]
+  words = ["", tr("Home"), tr("Movies"), tr("Shows"), tr("Collections"), tr("For You"), ""]
+  m.items = []
+  font = createObject("roSGNode", "Font")
+  font.uri = "pkg:/fonts/Medium.ttf"
+  font.size = 28
+  backs = m.top.createChild("Group")
+  m.glide = m.top.createChild("Glide")
+  x = 0
+  for n = 0 to 6
+    back = backs.createChild("Poster")
+    back.uri = "pkg:/images/pill.9.png"
+    back.height = 66
+    if words[n] = ""
+      ink = m.top.createChild("Poster")
+      ink.uri = "pkg:/images/" + lcase(m.names[n]) + ".png"
+      ink.width = 38
+      ink.height = 38
+      back.width = 66
+    else
+      ink = m.top.createChild("Label")
+      ink.font = font
+      ink.text = words[n]
+      ink.height = 66
+      ink.vertAlign = "center"
+      back.width = ink.boundingRect().width + 64
+    end if
+    m.items.push({back: back, ink: ink, icon: words[n] = "", x: x})
+    x += back.width + 10
+  end for
+  ' All but the last one in the middle, and Settings at the right.
+  start = (1920 - m.items[6].x + 10) / 2
+  m.items[6].x = 1758 - start
+  for each i in m.items
+    i.x += start
+    i.back.translation = [i.x, 43]
+    if i.icon then i.ink.translation = [i.x + 14, 57] else i.ink.translation = [i.x + 32, 43]
+  end for
+  m.at = 1
+  m.top.focusable = true
+  m.top.observeField("focusedChild", "onFocus")
+  paint()
+end sub
+
+sub onFocus()
+  if m.top.hasFocus()
+    for n = 0 to 6
+      if m.names[n] = m.top.page then m.at = n
+    end for
+  end if
+  paint()
+end sub
+
+sub paint()
+  here = m.top.hasFocus()
+  for n = 0 to 6
+    i = m.items[n]
+    on_ = here and n = m.at
+    i.back.opacity = 0
+    if m.names[n] = m.top.page then i.back.opacity = 0.2
+    ink = "0xFFFFFFFF"
+    if on_ then ink = "0x101012FF"
+    if i.icon then i.ink.blendColor = ink else i.ink.color = ink
+  end for
+  i = m.items[m.at]
+  m.glide.shown = here
+  m.glide.to = [i.x, 43, i.back.width]
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+  if not press then return false
+  if key = "left" or key = "right"
+    if key = "left" then m.at = m.at - 1 else m.at = m.at + 1
+    if m.at < 0 then m.at = 0
+    if m.at > 6 then m.at = 6
+    paint()
+    return true
+  end if
+  if key = "OK"
+    m.top.picked = m.names[m.at]
+    return true
+  end if
+  return key = "up"
+end function

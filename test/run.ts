@@ -27,8 +27,8 @@ const last = (part: string, server?: string) => heard.findLast(h => h.path.inclu
 const count = (part: string, server?: string) => heard.filter(h => h.path.includes(part) && (!server || h.server === server)).length
 const step = (words: string) => console.log("ok  " + words)
 
-start(copy("out/app", "out/test", "http://127.0.0.1:9000")).then(why => { if (!done) console.log("the app closed:", why); process.exit(done ? 0 : 1) })
-await sleep(6000)
+start(copy("out/app", "out/test", "http://127.0.0.1:9000")).then(why => { if (!done) console.log("the app closed:", why, said.slice(-6).join("\n").slice(0, 1500)); process.exit(done ? 0 : 1) })
+await sleep(6000); shot("0-welcome")
 await press("ok"); await until("two codes from plex.tv", () => count("/pins/2")); await sleep(1000); shot("1-plex")
 approval.done = true; const asked = Date.now()
 await until("Plex on the home page", () => count("/hubs/promoted")); const waited = Date.now() - asked; console.log("    home after", waited, "ms"); assert.ok(waited < 5500, "waits for an address that never answers")
@@ -36,8 +36,8 @@ await until("Plex on the home page", () => count("/hubs/promoted")); const waite
 assert.equal(last("/pins/2")!.query.get("code"), LONG); step("Plex with a code")
 
 const add = async (port: number, ups: number) => {
-  await press("left", ...Array(3).fill("down"), "ok"); await sleep(1500)
-  await press(...Array(ups).fill("down"), "ok"); await sleep(1500)
+  await press("up", "up", ...Array(5).fill("right"), "ok"); await sleep(1500)
+  await press("up", ...Array(4).fill("right"), ...Array(ups + 1).fill("down"), "ok"); await sleep(1500)
   await press("down", "ok"); await sleep(4000)
   await type("127.0.0.1:" + port); await press("down", "down", "down", "down", "ok")
 }
@@ -54,11 +54,10 @@ await until("Attic's rows", () => count("/UserItems/Resume", "Attic")); await sl
 step("Jellyfin with a password")
 
 await press("down"); await sleep(2500); shot("7-home-down")
-await press("left", "down", "ok"); await sleep(4000); shot("8-libraries")
+await press("up", "up", "right", "ok"); await sleep(4000); shot("8-libraries")
 await press("right", "ok"); await sleep(2000); await press("down", "right", "ok"); await sleep(1000); await press("down", "down", "ok"); await until("a genre", () => heard.some(h => h.query.get("Genres") === "Drama"))
 await press("left", "ok"); await sleep(1000); await press("down", "ok"); await until("the newest ones of it", () => heard.some(h => h.query.get("Genres") === "Drama" && h.query.get("SortBy")?.startsWith("DateCreated"))); await sleep(1500); shot("8-sorted"); step("sorts, and has genres")
-await press("up"); await press("left", "left")
-await press("left", "down", "ok"); await sleep(2000); await type("lantern")
+await press("up", "up", "left", "left", "ok"); await sleep(2000); await type("lantern")
 await until("a search on every server", () => count("SearchTerm") || heard.some(h => h.query.get("SearchTerm") === "lantern") && heard.some(h => h.query.get("query") === "lantern"))
 await sleep(3000); shot("9-search")
 await press(...Array(6).fill("right"), "ok"); await until("the episodes", () => count("/Shows/show/Episodes")); await sleep(3000); shot("10-show"); step("home, libraries, search")
@@ -81,20 +80,37 @@ await sleep(2500); shot("12-back")
 await press("up", "right", "ok"); await until("watched on the server", () => heard.some(h => h.path === "/UserPlayedItems/show" && h.method === "POST")); step("marks as watched")
 await sleep(1500); await press("right", "ok"); await until("a favorite on the server", () => heard.some(h => h.path === "/UserFavoriteItems/show" && h.method === "POST")); step("favorites")
 
+// Settings, from Home: skip intros by themselves, a lower quality, and English subtitles.
+await press("back", "back"); await sleep(3000); await press("up", "up", ...Array(5).fill("right"), "ok"); await sleep(1500); shot("17-settings")
+await press("ok", ...Array(4).fill("down"), "ok"); await sleep(1000); await press("down", "down", "down", "ok"); await sleep(1000); shot("17-chosen")
+await press(...Array(5).fill("up"), "right", "down", "down", "ok"); await sleep(1000); shot("17-languages"); await press("down", "ok"); await sleep(1000); shot("17-subtitles")
+await press("up", "up", "right", "down", "ok"); await sleep(700); await press("down", "ok"); await sleep(700); shot("17-appearance")
+await press("up", "right"); await sleep(1500); await press("down", "ok"); await sleep(700); shot("17-libraries"); await press("ok", "up", "right"); await sleep(700); shot("17-servers")
+await press("up", ...Array(5).fill("left"), "ok"); await sleep(4000); step("settings")
+
 // A film that's on Plex and both Jellyfins, and starts where they stopped.
-await press("back", "left", "left", "left", "left", "left", "left", "left", "left", "up", "up", "ok"); await sleep(5000); shot("13-home")
-player.film = undefined; await press("ok"); await sleep(3000); shot("14-title"); await press("down"); await sleep(1200); await press("ok"); await until("a page of one like it", () => count("/related") > 1); await sleep(2000); shot("14-like"); await press("back"); await sleep(1500); step("titles like this one"); await press("up", "ok")
+await sleep(1000); shot("13-home")
+player.film = undefined; await press("ok"); await sleep(3000); shot("14-title"); await press("down", "ok"); await until("the trailer", () => player.film?.url.includes("/library/parts/31/")); await sleep(800); await press("back"); await sleep(1500)
+assert.ok(!heard.some(h => h.path === "/:/timeline"), "a trailer isn't something to go on with"); player.film = undefined; step("a trailer")
+await press("down"); await sleep(600); shot("14-cast"); await press("right", "ok"); await until("what else she's in, on every server", () => heard.some(h => h.query.get("actor") === "55") && count("/Items", "Den") && heard.some(h => h.query.get("Person") === "Ann Lee")); await sleep(1500); shot("14-person"); await press("back"); await sleep(1500); step("what else somebody is in")
+await press("down", "ok"); await until("a page of one like it", () => count("/related") > 1); await sleep(2000); shot("14-like"); await press("back"); await sleep(1500); step("titles like this one"); await press("up", "up", "up", "ok")
 await until("Copper Sky from Plex", () => player.film?.url.includes("9003/library/parts/31/file.mkv")); assert.equal(last("/decision")!.query.get("directPlay"), "1")
 player.says("playing", 1805); await until("Plex to know", () => heard.some(h => h.path === "/:/timeline" && h.query.get("state") === "playing" && h.query.get("ratingKey") === "704")); step("Plex plays the file itself")
 await press("back"); await until("Plex to know it stopped", () => heard.some(h => h.path === "/:/timeline" && h.query.get("state") === "stopped")); await sleep(2000)
 await press(...Array(3).fill("right"), "ok"); await sleep(1500); shot("15-subtitles")
-player.film = undefined; await press("down", "down", "ok"); await sleep(500); await press("left", "left", "left", "ok")
+player.film = undefined; await press("down", "ok"); await sleep(500); await press("left", "left", "left", "ok")
 await until("picture subtitles burned in", () => player.film?.url.includes("subtitles=burn")); step("subtitles")
 await press("back"); await sleep(1500); await press("back"); await sleep(1500)
 
+// The other pages in the menu.
+await press("up", "up", "right", "right", "right", "ok"); await until("collections of every server", () => heard.some(h => h.path.endsWith("/collections")) && heard.some(h => h.query.get("IncludeItemTypes") === "BoxSet")); await sleep(1500); shot("18-collections")
+await press("ok"); await until("what's in one", () => heard.some(h => h.path.endsWith("/children"))); await sleep(1500); shot("18-collection"); await press("back"); await sleep(1000); step("collections")
+await press("up", "right", "ok"); await until("the best ones", () => heard.some(h => h.query.get("sort") === "audienceRating:desc") && count("/Similar") > 0); await sleep(3000); shot("18-foryou"); step("For You")
+await press("up", "up", ...Array(4).fill("left"), "ok"); await sleep(3000)
+
 // Home as it was last time is there before any server answered.
-await press("back", "up", "up", "up", "ok"); await sleep(4000); hold.ms = 6000
-await press("left", "down", "ok"); await sleep(1500); await press("left", "up", "ok"); await sleep(2500); shot("16-home-at-once")
+await press("back", "ok"); await sleep(4000); hold.ms = 6000
+await press("up", "up", "right", "ok"); await sleep(1500); await press("up", "up", "left", "ok"); await sleep(2500); shot("16-home-at-once")
 assert.ok(said.length); hold.ms = 0; await sleep(6000); step("Home is there at once")
 
 const wrong = said.filter(s => /^(error|print)/.test(s) || /Runtime/.test(s))
