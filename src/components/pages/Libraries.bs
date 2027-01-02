@@ -154,9 +154,8 @@ end sub
 sub afresh()
   dress()
   m.cards = []
-  m.grid.content = createObject("roSGNode", "ContentNode")
   m.came = false
-  m.note.text = tr("Loading…")
+  if m.grid.content = invalid or m.grid.content.getChildCount() = 0 then m.note.text = tr("Loading…") ' what was there stays until then
   more()
 end sub
 
@@ -173,11 +172,16 @@ sub onItems(e as object)
   m.note.text = text(a.error)
   if a.items = invalid then return
   m.all = a.items.count() < PAGE
-  for each c in a.items
-    m.cards.push(c)
-    n = m.grid.content.createChild("ContentNode")
-    n.addFields({card: c, episodes: false})
-  end for
+  first = m.cards.count() = 0
+  m.cards.append(a.items)
+  if first
+    fillGrid(m.grid, m.cards)
+    m.grid.jumpToItem = 0
+  else
+    for each c in a.items
+      m.grid.content.createChild("ContentNode").addFields({card: c, episodes: false})
+    end for
+  end if
   if m.cards.count() = 0 then m.note.text = pick(m.look.genre <> "" or m.look.unseen, tr("Nothing like that in here."), tr("Nothing in here."))
 end sub
 
@@ -187,6 +191,7 @@ sub onFocused()
 end sub
 
 sub onPicked()
+  if m.cards[m.grid.itemSelected] = invalid then return ' the new ones are on their way
   m.top.go = {page: "Title", args: {card: m.cards[m.grid.itemSelected]}}
 end sub
 

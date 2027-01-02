@@ -27,7 +27,7 @@ const last = (part: string, server?: string) => heard.findLast(h => h.path.inclu
 const count = (part: string, server?: string) => heard.filter(h => h.path.includes(part) && (!server || h.server === server)).length
 const step = (words: string) => console.log("ok  " + words)
 
-start(copy("out/app", "out/test", "http://127.0.0.1:9000")).then(why => { if (!done) console.log("the app closed:", why); process.exit(done ? 0 : 1) })
+start(copy("out/app", "out/test", "http://127.0.0.1:9000")).then(why => { if (!done) console.log("the app closed:", why, said.slice(-6).join("\n").slice(0, 1500)); process.exit(done ? 0 : 1) })
 await sleep(6000); shot("0-welcome")
 await press("ok"); await until("two codes from plex.tv", () => count("/pins/2")); await sleep(1000); shot("1-plex")
 approval.done = true; const asked = Date.now()

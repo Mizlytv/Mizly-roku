@@ -40,11 +40,7 @@ sub onFound(e as object)
     if m.by[s.id] <> invalid then all.append(m.by[s.id])
   end for
   m.cards = cards.oneEach(all, orderOf())
-  root = createObject("roSGNode", "ContentNode")
-  for each c in m.cards
-    root.createChild("ContentNode").addFields({card: c, episodes: false})
-  end for
-  m.grid.content = root
+  fillGrid(m.grid, m.cards)
   m.note.text = pick(m.cards.count() > 0, "", text(a.error, tr("Nothing in here.")))
 end sub
 

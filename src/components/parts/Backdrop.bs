@@ -9,6 +9,7 @@ end sub
 
 sub change()
   if m.fresh.uri = m.top.uri then return
+  if m.fresh.uri = "" and m.old.uri = "" then m.old.uri = m.global.art ' from the page before, so it isn't dark in between
   m.run.control = "stop"
   if m.fresh.loadStatus = "ready" then m.old.uri = m.fresh.uri
   m.fresh.opacity = 0

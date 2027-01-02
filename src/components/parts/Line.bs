@@ -9,6 +9,12 @@ sub init()
 end sub
 
 sub onContent()
+  n = m.top.itemContent
+  if n <> invalid and (m.node = invalid or not n.isSameNode(m.node))
+    if m.node <> invalid then m.node.unobserveFieldScoped("line")
+    m.node = n
+    n.observeFieldScoped("line", "onContent") ' so what changes does so in its place
+  end if
   c = m.top.itemContent?.line
   if c = invalid then return
   say(m.name, c.name)

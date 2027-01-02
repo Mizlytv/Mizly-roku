@@ -11,6 +11,7 @@ sub init()
   m.top.findNode("title").text = tr("Settings")
   m.tabs.items = [tr("Playback"), tr("Audio and subtitles"), tr("Appearance"), tr("Libraries"), tr("Media servers")]
   m.libraries = []
+  m.by = {}
 end sub
 
 sub open()
@@ -87,12 +88,16 @@ end function
 
 sub onLibraries(e as object)
   a = e.getData()
-  if a.libraries <> invalid then m.libraries.append(a.libraries)
+  if a.libraries = invalid then return
+  m.by[a.ask.server.id] = a.libraries
+  m.libraries = [] ' in the order of the servers, whoever answers first
+  for each s in m.global.servers
+    if m.by[s.id] <> invalid then m.libraries.append(m.by[s.id])
+  end for
   if m.tabs.at = 3 then fill()
 end sub
 
 sub fill()
-  root = createObject("roSGNode", "ContentNode")
   now = prefs()
   m.lines = lines()
   for each l in m.lines
@@ -103,11 +108,21 @@ sub fill()
     else if l.key <> invalid
       l.value = pick(now[l.key], tr("On"), tr("Off"))
     end if
-    root.createChild("ContentNode").addFields({line: l})
   end for
-  at = m.list.itemFocused
-  m.list.content = root
-  if at > 0 then m.list.jumpToItem = within(at, m.lines.count())
+  root = m.list.content
+  if root = invalid or root.getChildCount() <> m.lines.count()
+    at = m.list.itemFocused
+    root = createObject("roSGNode", "ContentNode")
+    for each l in m.lines
+      root.createChild("ContentNode").addFields({line: l})
+    end for
+    m.list.content = root
+    if at > 0 then m.list.jumpToItem = within(at, m.lines.count())
+  else
+    for n = 0 to m.lines.count() - 1
+      if formatJson(root.getChild(n).line) <> formatJson(m.lines[n]) then root.getChild(n).line = m.lines[n]
+    end for
+  end if
 end sub
 
 sub onPicked()

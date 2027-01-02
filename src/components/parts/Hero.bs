@@ -3,10 +3,11 @@ import "pkg:/source/util.bs"
 import "pkg:/source/scene.bs"
 
 sub init()
-  for each id in ["over", "title", "logo", "frame", "rated", "line", "scores", "words"]
+  for each id in ["over", "title", "logo", "frame", "rated", "line", "scores", "words", "enough"]
     m[id] = m.top.findNode(id)
   end for
   m.logo.observeField("loadStatus", "onLogo")
+  m.enough.observeField("fire", "sayIt")
 end sub
 
 sub onAbout()
@@ -22,11 +23,18 @@ sub onAbout()
   if m.logo.uri <> text(a.logo)
     m.logo.visible = false
     m.logo.uri = text(a.logo)
+    m.title.opacity = pick(m.logo.uri = "", 1, 0) ' the name waits for its logo, so one doesn't turn into the other
+    m.enough.control = "start"
   end if
   place()
 end sub
 
+sub sayIt()
+  m.title.opacity = 1
+end sub
+
 sub onLogo()
+  if m.logo.loadStatus = "failed" then sayIt()
   m.logo.visible = m.logo.uri <> "" and m.logo.loadStatus = "ready" and m.logo.bitmapHeight > 0
   if m.logo.visible
     size = m.logo.bitmapWidth / m.logo.bitmapHeight
