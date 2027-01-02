@@ -35,6 +35,18 @@ sub fillGrid(grid as object, list as object)
   if fresh then grid.content = root
 end sub
 
+' The title they opened from a grid shows what they did with it: watched it, or a part of it.
+sub freshen(grid as object, list as dynamic)
+  now = m.global.changed
+  n = grid.itemSelected
+  if list = invalid or n < 0 or n >= list.count() then return
+  c = list[n]
+  if c.server <> now.server or c.id <> now.id then return
+  c.seen = now.seen
+  c.percent = now.percent
+  grid.content.getChild(n).card = c
+end sub
+
 sub putCards(row as object, list as object, episodes as boolean)
   for n = 0 to list.count() - 1
     if n < row.getChildCount()

@@ -45,6 +45,8 @@ function deviceId() as string
 end function
 
 const LAST_HOME = "cachefs:/home.json" ' only this app can read it, and the Roku throws it away when it needs the room
+const POSTER_DOTS = 252 ' as wide as the largest poster
+const WIDE_DOTS = 456
 
 function savedServers() as object
   section = createObject("roRegistrySection", "mizly")
@@ -211,6 +213,28 @@ function seasonsOf(items as object, raw as dynamic, field as string) as object
     by[name].items.push(items[n])
   end for
   if out.count() > 1 and out[0].title = tr("Specials") then out.push(out.shift())
+  return out
+end function
+
+' How many dots something this wide really has on this TV. Cheaper ones draw at 720p, and every dot more only makes a picture slower to come.
+function dots(size as integer) as integer
+  if m.dots = invalid
+    m.dots = 1.0
+    if createObject("roDeviceInfo").getDisplaySize().h < 1080 then m.dots = 2 / 3
+  end if
+  return cint(size * m.dots)
+end function
+
+' The episodes after this one, by their ids.
+function following(all as object, id as string) as object
+  out = invalid
+  for each s in all
+    for each e in s.items
+      if out <> invalid then out.push(e.id)
+      if e.id = id then out = []
+    end for
+  end for
+  if out = invalid then return []
   return out
 end function
 

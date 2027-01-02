@@ -8,6 +8,7 @@
     <message><source>Which one do you want to add?</source><translation>¿Cuál quieres añadir?</translation></message>
     <message><source>Address of your server</source><translation>Dirección de tu servidor</translation></message>
     <message><source>For example 192.168.1.20:8096 or media.example.com</source><translation>Por ejemplo, 192.168.1.20:8096 o media.example.com</translation></message>
+    <message><source>Go to show</source><translation>Ir a la serie</translation></message>
     <message><source>Continue</source><translation>Continuar</translation></message>
     <message><source>Cancel</source><translation>Cancelar</translation></message>
     <message><source>Looking for it…</source><translation>Buscándolo…</translation></message>

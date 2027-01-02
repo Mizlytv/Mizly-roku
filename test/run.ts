@@ -52,6 +52,8 @@ await press("down", "down", "down", "down", "ok"); await sleep(3500)
 await type("pw"); await press("down", "down", "down", "down", "ok")
 await until("Attic's rows", () => count("/UserItems/Resume", "Attic")); await sleep(4000); shot("6-home")
 step("Jellyfin with a password")
+await until("a picture that didn't come is asked for again", () => heard.some(h => h.path.startsWith("/photo/") && h.query.get("url")!.includes("/705/") && h.query.get("again"))); step("asks again for a picture")
+{ const sizes = [...new Set(heard.filter(h => h.path.startsWith("/photo/") && h.query.get("url")!.endsWith("thumb")).map(h => h.query.get("width")))]; assert.deepEqual(sizes, [process.env.MODE === "720p" ? "168" : "252"], "posters no larger than they're shown") }
 
 await press("down"); await sleep(2500); shot("7-home-down")
 await press("up", "up", "right", "ok"); await sleep(4000); shot("8-libraries")
@@ -81,7 +83,8 @@ await press("up", "right", "ok"); await until("watched on the server", () => hea
 await sleep(1500); await press("right", "ok"); await until("a favorite on the server", () => heard.some(h => h.path === "/UserFavoriteItems/show" && h.method === "POST")); step("favorites")
 
 // Settings, from Home: skip intros by themselves, a lower quality, and English subtitles.
-await press("back", "back"); await sleep(3000); await press("up", "up", ...Array(5).fill("right"), "ok"); await sleep(1500); shot("17-settings")
+await press("back"); await sleep(2000); shot("9-seen"); await press("left", ...Array(6).fill("down"), "left", "left", "ok"); await sleep(1500); shot("9-cleared")
+await press("back"); await sleep(3000); await press("up", "up", ...Array(5).fill("right"), "ok"); await sleep(1500); shot("17-settings")
 await press("ok", ...Array(4).fill("down"), "ok"); await sleep(1000); await press("down", "down", "down", "ok"); await sleep(1000); shot("17-chosen")
 await press(...Array(5).fill("up"), "right", "down", "down", "ok"); await sleep(1000); shot("17-languages"); await press("down", "ok"); await sleep(1000); shot("17-subtitles")
 await press("up", "up", "right", "down", "ok"); await sleep(700); await press("down", "ok"); await sleep(700); shot("17-appearance")
@@ -112,6 +115,11 @@ await press("up", "up", ...Array(4).fill("left"), "ok"); await sleep(3000)
 await press("back", "ok"); await sleep(4000); hold.ms = 6000
 await press("up", "up", "right", "ok"); await sleep(1500); await press("up", "up", "left", "ok"); await sleep(2500); shot("16-home-at-once")
 assert.ok(said.length); hold.ms = 0; await sleep(6000); step("Home is there at once")
+
+// An episode by itself: its page has the rest of the season, what its server doesn't know comes from the show, and the next one follows.
+heard.length = 0; await press("down", "down", "down", "down"); await sleep(1500); await press("ok"); await until("the episode's show", () => count("/Shows/show/Episodes") && count("/Items/show/Similar")); await sleep(3000); shot("19-episode")
+player.film = undefined; await press("ok"); await until("that episode", () => player.film?.url.includes("e1x1")); player.says("playing", 0, 2400); await sleep(1500); player.says("finished", 2400, 2400)
+await until("the one after it", () => player.film?.url.includes("e1x2")); await press("back"); await sleep(1500); step("an episode by itself")
 
 const wrong = said.filter(s => /^(error|print)/.test(s) || /Runtime/.test(s))
 assert.deepEqual(wrong, [], "the app complained")

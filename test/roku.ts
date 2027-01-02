@@ -17,7 +17,7 @@ export async function start(root: string, registry: Record<string, string> = {})
     else if (event === "message" && typeof data === "string") { said.push(data); if (/^(error|warning|print)/.test(data) && process.env.LOUD) console.log(data.trimEnd()) }
     else if (event === "error" || event === "stderr") { said.push("error," + data); console.log(String(data)) }
   })
-  const device = {...brs.DefaultDeviceInfo ?? brs.BrsDevice?.deviceInfo, displayMode: "1080p", locale: process.env.LOCALE ?? "en_US",   // LOCALE=fr_FR shows it in French
+  const device = {...brs.DefaultDeviceInfo ?? brs.BrsDevice?.deviceInfo, displayMode: process.env.MODE ?? "1080p", locale: process.env.LOCALE ?? "en_US",   // LOCALE=fr_FR shows it in French
     registry: new Map(Object.entries(registry))}
   const it = await brs.createPayloadFromFiles([], device, undefined, root)
   it.extensions = [brs.SupportedExtension.SceneGraph]

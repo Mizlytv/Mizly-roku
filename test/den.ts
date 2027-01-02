@@ -13,7 +13,7 @@ const film = (i: number, at = 0, seen = false) => ({Id: `f${i}`, Type: "Movie", 
   UserData: {Played: seen, PlayedPercentage: at * 100, PlaybackPositionTicks: at * 6000 * 1e7},
   MediaSources: [{Id: `f${i}`, Container: "mkv", DefaultAudioStreamIndex: 1, MediaStreams: [{Type: "Video", Index: 0, Codec: "hevc", Width: 3840, VideoRangeType: "HDR10"}, {Type: "Audio", Index: 1, Codec: "eac3", Language: "eng", DisplayTitle: "English 5.1"},
     {Type: "Audio", Index: 2, Codec: "aac", Language: "fre", DisplayTitle: "French Stereo"}, {Type: "Subtitle", Index: 3, Codec: "subrip", Language: "eng", DisplayTitle: "English"}]}]})
-const episode = (s: number, e: number) => ({Id: `e${s}x${e}`, Type: "Episode", Name: PARTS[e - 1], SeriesName: "Lantern Street", SeriesId: "show", SeasonId: `s${s}`, ParentIndexNumber: s, IndexNumber: e, Overview: WORDS[e % 4], RunTimeTicks: 2400 * 1e7,
+const episode = (s: number, e: number) => ({Id: `e${s}x${e}`, Type: "Episode", Name: PARTS[e - 1], SeriesName: "Lantern Street", SeriesId: "show", SeasonId: `s${s}`, ParentIndexNumber: s, IndexNumber: e, Overview: e === 1 ? "" : WORDS[e % 4], RunTimeTicks: 2400 * 1e7,
   UserData: {Played: s === 1 && e < 3, PlayedPercentage: 0, PlaybackPositionTicks: 0}, MediaSources: film(0).MediaSources})
 const show = {Id: "show", Type: "Series", Name: "Lantern Street", ProductionYear: 2023, Overview: "One street, twelve doors, and a lamplighter who knows what is behind each of them.", OfficialRating: "TV-14", CommunityRating: 8.24, CriticRating: 91, People: [{Id: "a1", Name: "Ann Lee", Role: "Mara", Type: "Actor", PrimaryImageTag: "x"}, {Id: "a2", Name: "Cole Ray", Role: "", Type: "Director"}], ProviderIds: {Tvdb: "900"}, UserData: {Played: false}}
 const episodes = [1, 2].flatMap(s => [1, 2, 3, 4, 5, 6].map(e => episode(s, e)))
@@ -68,6 +68,7 @@ export function jellyfin(name: string, id: string, port: number, has: number[], 
       if (q.get("Genres") === "Drama") return page([film(6), film(9)])
       return page(q.get("ParentId") === "t" ? q.get("IncludeItemTypes") === "Episode" ? episodes.slice(0, 4) : [show] : q.get("SortBy") === "SortName" ? list().sort((a, b) => a.Name.localeCompare(b.Name)) : list())
     }
+    if (p === "/UserPlayedItems/show") show.UserData.Played = true
     return p.startsWith("/Sessions/Playing") || p === "/Videos/ActiveEncodings" || p.startsWith("/UserPlayedItems/") || p.startsWith("/UserFavoriteItems/") && saved.add(name) ? {} : 404
   })
 }
@@ -90,6 +91,7 @@ export function plex(name: string, id: string, port: number, has: number[]) {
     if (p === "/library/collections/705/children") return box({Metadata: all().slice(1)})
     if (p.endsWith("/related")) return box({Hub: [{title: "More with somebody", Metadata: all()}, {title: "More like it", Metadata: all().slice(1)}]})
     if (p.startsWith("/library/metadata/")) return box({Metadata: [...all(), {...plexFilm(3), ratingKey: "790", type: "clip"}].filter(i => p.endsWith(i.ratingKey))})
+    if (p.startsWith("/photo/") && q.get("url")!.includes("/705/") && !q.get("again")) return 503   // too much at once
     if (p.startsWith("/photo/")) return picture("f" + Number(/(\d+)\/(thumb|art)/.exec(q.get("url")!)![1]) % 100, q.get("url")!.endsWith("art"))
     if (p.endsWith("/decision")) return box({generalDecisionCode: 1000})
     return {}
